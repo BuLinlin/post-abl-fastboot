@@ -38,6 +38,10 @@
 #include <Library/UefiRuntimeServicesTableLib.h>
 #if defined(USE_SCREEN_FOR_SERIAL_OUTPUT) && (USE_SCREEN_FOR_SERIAL_OUTPUT == 1)
 #include <Library/FrameBufferSerialPortLib.h>
+extern unsigned font5x12[];
+#define PABL_HAS_BITMAP_FONT5X12 1
+#else
+#define PABL_HAS_BITMAP_FONT5X12 0
 #endif
 #include <Uefi.h>
 
@@ -1705,138 +1709,150 @@ DisplayBootExecutingOverlay (VOID)
   }
 }
 
+#define PABL_BM5X12_W   5U
+#define PABL_BM5X12_H   12U
+#define PABL_BM5X12_ADV 6U
+
 STATIC VOID
-DrawAospWarningTriangle (
+DrawBitmap5x12Char (
   IN OUT PABL_CANVAS_CTX               *Ctx,
   IN     INT32                          X,
   IN     INT32                          Y,
-  IN     INT32                          Size,
-  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Accent,
-  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Cutout
+  IN     CHAR8                          Ch,
+  IN     UINT32                         Scale,
+  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color
   )
 {
-  INT32 Row;
-  INT32 BarW;
-  INT32 BarX;
-  INT32 BarTop;
-  INT32 BarH;
-  INT32 DotY;
+#if PABL_HAS_BITMAP_FONT5X12
+  UINT32        Idx;
+  UINT32        Word;
+  UINT32        Row;
+  UINT32        Col;
+  CONST UINT32 *Glyph;
 
-  if ((Ctx == NULL) || (Size < 16)) {
+  if ((Ctx == NULL) || (Scale == 0U)) {
     return;
   }
+  if (((UINT8)Ch < 0x20U) || ((UINT8)Ch > 0x7EU)) {
+    Ch = '?';
+  }
+  Idx = (UINT32)((UINT8)Ch - 0x20U) * 2U;
+  Glyph = &font5x12[Idx];
 
-  for (Row = 0; Row < Size; Row++) {
-    INT32 HalfW = ((Row * Size) + (Size / 2)) / (Size * 2);
-    INT32 W = (HalfW * 2) + 1;
-    INT32 Rx = X + (Size / 2) - HalfW;
-    if (W > Size) {
-      W = Size;
-      Rx = X;
+  Word = Glyph[0];
+  for (Row = 0U; Row < (PABL_BM5X12_H / 2U); Row++) {
+    for (Col = 0U; Col < PABL_BM5X12_W; Col++) {
+      if ((Word & 1U) != 0U) {
+        PablCanvasFillRect (Ctx,
+                            X + (INT32)(Col * Scale),
+                            Y + (INT32)(Row * Scale),
+                            (INT32)Scale,
+                            (INT32)Scale,
+                            Color);
+      }
+      Word >>= 1U;
     }
-    PablCanvasFillRect (Ctx, Rx, Y + Row, W, 1, Accent);
   }
 
-  BarW = Size / 9;
-  if (BarW < 3) {
-    BarW = 3;
+  Word = Glyph[1];
+  for (Row = (PABL_BM5X12_H / 2U); Row < PABL_BM5X12_H; Row++) {
+    for (Col = 0U; Col < PABL_BM5X12_W; Col++) {
+      if ((Word & 1U) != 0U) {
+        PablCanvasFillRect (Ctx,
+                            X + (INT32)(Col * Scale),
+                            Y + (INT32)(Row * Scale),
+                            (INT32)Scale,
+                            (INT32)Scale,
+                            Color);
+      }
+      Word >>= 1U;
+    }
   }
-  BarX = X + ((Size - BarW) / 2);
-  BarTop = Y + ((Size * 34) / 100);
-  BarH = (Size * 32) / 100;
-  if (BarH < 4) {
-    BarH = 4;
-  }
-  PablCanvasFillRect (Ctx, BarX, BarTop, BarW, BarH, Cutout);
-
-  DotY = Y + ((Size * 74) / 100);
-  PablCanvasFillRect (Ctx, BarX, DotY, BarW, BarW, Cutout);
+#else
+  CHAR8 Str[2];
+  Str[0] = Ch;
+  Str[1] = '\0';
+  PablCanvasDrawText (Ctx, X, Y, Str, PABL_BM5X12_H * Scale, FALSE, Color);
+#endif
 }
 
-STATIC VOID
-DrawAospVerifiedShield (
+STATIC INT32
+DrawBitmap5x12Wrapped (
   IN OUT PABL_CANVAS_CTX               *Ctx,
   IN     INT32                          X,
   IN     INT32                          Y,
-  IN     INT32                          Size,
-  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Accent,
-  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Cutout
+  IN     INT32                          MaxWidth,
+  IN     CONST CHAR8                   *Str,
+  IN     UINT32                         Scale,
+  IN     INT32                          LineGapPx,
+  IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color
   )
 {
-  INT32 Row;
-  INT32 TopH;
-  INT32 Stroke;
-  INT32 i;
-  INT32 MidX;
-  INT32 MidY;
-  INT32 LeftX;
-  INT32 LeftY;
-  INT32 RightX;
-  INT32 RightY;
-  INT32 Steps;
+  UINT32 CharAdv;
+  UINT32 LineH;
+  UINT32 MaxCols;
+  INT32  CurY = Y;
+  UINTN  Len;
+  UINTN  Pos = 0U;
 
-  if ((Ctx == NULL) || (Size < 16)) {
-    return;
+  if ((Ctx == NULL) || (Str == NULL) || (Scale == 0U) || (MaxWidth <= 0)) {
+    return 0;
   }
 
-  TopH = (Size * 54) / 100;
-  for (Row = 0; Row < Size; Row++) {
-    INT32 HalfW;
-    INT32 W;
-    INT32 Rx;
+  CharAdv = PABL_BM5X12_ADV * Scale;
+  LineH = PABL_BM5X12_H * Scale;
+  MaxCols = (UINT32)MaxWidth / CharAdv;
+  if (MaxCols == 0U) {
+    MaxCols = 1U;
+  }
+  Len = AsciiStrLen (Str);
 
-    if (Row < (Size / 8)) {
-      /* Gently chamfered shield crown */
-      INT32 Inset = ((Size / 8) - Row) / 2;
-      HalfW = (Size / 2) - Inset;
-    } else if (Row <= TopH) {
-      HalfW = Size / 2;
+  while (Pos < Len) {
+    UINTN LineStart;
+    UINTN LineEnd;
+    UINTN LastSpace = 0U;
+    UINTN i;
+    INT32 CurX;
+
+    if (Str[Pos] == '\n') {
+      CurY += (INT32)LineH + LineGapPx;
+      Pos++;
+      continue;
+    }
+
+    LineStart = Pos;
+    LineEnd = LineStart;
+    while ((LineEnd < Len) && (Str[LineEnd] != '\n') &&
+           ((LineEnd - LineStart) < MaxCols)) {
+      if (Str[LineEnd] == ' ') {
+        LastSpace = LineEnd;
+      }
+      LineEnd++;
+    }
+
+    if ((LineEnd < Len) && (Str[LineEnd] != '\n') && (Str[LineEnd] != ' ') &&
+        (LastSpace > LineStart)) {
+      LineEnd = LastSpace;
+    }
+
+    CurX = X;
+    for (i = LineStart; i < LineEnd; i++) {
+      DrawBitmap5x12Char (Ctx, CurX, CurY, Str[i], Scale, Color);
+      CurX += (INT32)CharAdv;
+    }
+    CurY += (INT32)LineH + LineGapPx;
+
+    Pos = LineEnd;
+    if ((Pos < Len) && (Str[Pos] == '\n')) {
+      Pos++;
     } else {
-      INT32 Rem = Size - Row;
-      INT32 Den = Size - TopH;
-      HalfW = (Den > 0) ? ((Rem * (Size / 2)) / Den) : 0;
+      while ((Pos < Len) && (Str[Pos] == ' ')) {
+        Pos++;
+      }
     }
-    if (HalfW < 1) {
-      HalfW = 1;
-    }
-    W = HalfW * 2;
-    Rx = X + (Size / 2) - HalfW;
-    PablCanvasFillRect (Ctx, Rx, Y + Row, W, 1, Accent);
   }
 
-  /* Crisp checkmark inside shield */
-  Stroke = Size / 10;
-  if (Stroke < 3) {
-    Stroke = 3;
-  }
-  LeftX = X + ((Size * 26) / 100);
-  LeftY = Y + ((Size * 50) / 100);
-  MidX = X + ((Size * 44) / 100);
-  MidY = Y + ((Size * 68) / 100);
-  RightX = X + ((Size * 74) / 100);
-  RightY = Y + ((Size * 34) / 100);
-
-  Steps = (MidX - LeftX);
-  if (Steps < 1) {
-    Steps = 1;
-  }
-  for (i = 0; i <= Steps; i++) {
-    INT32 Px = LeftX + i;
-    INT32 Py = LeftY + (((MidY - LeftY) * i) / Steps);
-    PablCanvasFillRect (Ctx, Px - (Stroke / 2), Py - (Stroke / 2),
-                        Stroke, Stroke, Cutout);
-  }
-
-  Steps = (RightX - MidX);
-  if (Steps < 1) {
-    Steps = 1;
-  }
-  for (i = 0; i <= Steps; i++) {
-    INT32 Px = MidX + i;
-    INT32 Py = MidY + (((RightY - MidY) * i) / Steps);
-    PablCanvasFillRect (Ctx, Px - (Stroke / 2), Py - (Stroke / 2),
-                        Stroke, Stroke, Cutout);
-  }
+  return CurY - Y;
 }
 
 EFI_STATUS
@@ -1850,30 +1866,20 @@ RenderBootStateWarningFrame (
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL Black;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL White;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL Muted;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL Divider;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL PillBg;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL Accent;
   BOOLEAN                       IsLandscape;
+  UINT32                        RefDim;
+  UINT32                        BodyScale;
+  UINT32                        TitleScale;
   INT32                         ColX;
   INT32                         ColW;
   INT32                         CurY;
-  UINT32                        TitlePx;
-  UINT32                        BodyPx;
-  UINT32                        SubPx;
-  UINT32                        CountPx;
-  UINT32                        HintPx;
-  INT32                         IconSize;
-  INT32                         GapSmall;
-  INT32                         GapMed;
-  INT32                         GapLarge;
-  INT32                         UsedH;
-  INT32                         PillH;
-  INT32                         PillY;
-  CHAR8                         CountBuf[128];
-  CONST CHAR8                  *TitleText;
-  CONST CHAR8                  *BodyText;
-  CONST CHAR8                  *SubText;
-  CONST CHAR8                  *HintText;
+  INT32                         LineGap;
+  INT32                         ParaGap;
+  INT32                         HintH;
+  INT32                         HintY;
+  UINT32                        Sec;
+  CHAR8                         CountBuf[96];
 
   Status = PablCanvasBeginFrame (FALSE, &Ctx);
   if (EFI_ERROR (Status)) {
@@ -1882,98 +1888,82 @@ RenderBootStateWarningFrame (
 
   Black = PablRgb (0x00, 0x00, 0x00);
   White = PablRgb (0xF2, 0xF2, 0xF7);
-  Muted = PablRgb (0x98, 0x98, 0x9F);
-  Divider = PablRgb (0x2C, 0x2C, 0x2E);
-  PillBg = PablRgb (0x14, 0x14, 0x16);
+  Muted = PablRgb (0xA8, 0xA8, 0xB0);
   Accent = IsOrange ? PablRgb (0xFF, 0x95, 0x00) : PablRgb (0x34, 0xC7, 0x59);
 
   PablCanvasFillRect (&Ctx, 0, 0, (INT32)Ctx.ScreenW, (INT32)Ctx.ScreenH, Black);
 
   IsLandscape = (Ctx.ScreenW > Ctx.ScreenH);
-  ColW = IsLandscape ? (INT32)((Ctx.ScreenW * 64U) / 100U)
-                     : (INT32)((Ctx.ScreenW * 82U) / 100U);
+  RefDim = IsLandscape ? Ctx.ScreenH : Ctx.ScreenW;
+  BodyScale = RefDim / 270U;
+  if (BodyScale < 2U) {
+    BodyScale = 2U;
+  } else if (BodyScale > 10U) {
+    BodyScale = 10U;
+  }
+  TitleScale = (BodyScale * 3U) / 2U;
+  if (TitleScale <= BodyScale) {
+    TitleScale = BodyScale + 1U;
+  }
+
+  ColW = IsLandscape ? (INT32)((Ctx.ScreenW * 74U) / 100U)
+                     : (INT32)((Ctx.ScreenW * 86U) / 100U);
   if (ColW < 240) {
     ColW = (INT32)Ctx.ScreenW - (Ctx.MarginX * 2);
   }
   ColX = ((INT32)Ctx.ScreenW - ColW) / 2;
+  LineGap = (INT32)(BodyScale * 4U);
+  ParaGap = (INT32)(BodyScale * 10U);
 
-  TitlePx = (Ctx.FontTitlePx * 135U) / 100U;
-  BodyPx = (Ctx.FontBodyPx * 115U) / 100U;
-  SubPx = Ctx.FontBodyPx;
-  CountPx = (Ctx.FontTileTitlePx * 110U) / 100U;
-  HintPx = Ctx.FontBodyPx;
+  CurY = Ctx.SafeTopPx + (INT32)(Ctx.ScreenH / 7U);
 
-  IconSize = (INT32)((TitlePx * 175U) / 100U);
-  if (IconSize < 44) {
-    IconSize = 44;
-  }
-  GapSmall = (INT32)(BodyPx / 2U);
-  GapMed = (INT32)BodyPx;
-  GapLarge = (INT32)((BodyPx * 3U) / 2U);
-
-  CurY = Ctx.SafeTopPx + (INT32)(Ctx.ScreenH / 9U);
+  CurY += DrawBitmap5x12Wrapped (
+              &Ctx, ColX, CurY, ColW,
+              IsOrange ? "ORANGE STATE" : "GREEN STATE",
+              TitleScale, LineGap, Accent);
+  CurY += ParaGap;
 
   if (IsOrange) {
-    DrawAospWarningTriangle (&Ctx, ColX, CurY, IconSize, Accent, Black);
-    TitleText = PablStr (STR_BOOT_STATE_ORANGE_TITLE);
-    BodyText = PablStr (STR_BOOT_STATE_ORANGE_BODY);
-    SubText = PablStr (STR_BOOT_STATE_ORANGE_SUB);
+    CurY += DrawBitmap5x12Wrapped (
+                &Ctx, ColX, CurY, ColW,
+                "Your device has been unlocked and can't be trusted.\n"
+                "Software integrity cannot be guaranteed. Any data stored on the device may be available to attackers.",
+                BodyScale, LineGap, White);
+    CurY += ParaGap;
+    CurY += DrawBitmap5x12Wrapped (
+                &Ctx, ColX, CurY, ColW,
+                "Visit this link on another device:",
+                BodyScale, LineGap, Muted);
+    CurY += DrawBitmap5x12Wrapped (
+                &Ctx, ColX, CurY, ColW,
+                "g.co/ABH",
+                BodyScale, LineGap, Accent);
   } else {
-    DrawAospVerifiedShield (&Ctx, ColX, CurY, IconSize, Accent, Black);
-    TitleText = PablStr (STR_BOOT_STATE_GREEN_TITLE);
-    BodyText = PablStr (STR_BOOT_STATE_GREEN_BODY);
-    SubText = PablStr (STR_BOOT_STATE_GREEN_SUB);
+    CurY += DrawBitmap5x12Wrapped (
+                &Ctx, ColX, CurY, ColW,
+                "Your device is booting in GREEN verified state and can be trusted.\n"
+                "Bootloader is locked or Spoof GREEN is active under PABL-FB.",
+                BodyScale, LineGap, White);
   }
-  CurY += IconSize + GapLarge;
 
-  PablCanvasDrawText (&Ctx, ColX, CurY, TitleText, TitlePx, TRUE, Accent);
-  CurY += (INT32)PablCanvasLineHeight (TitlePx) + GapMed;
+  CurY += ParaGap;
 
-  PablCanvasFillRect (&Ctx, ColX, CurY, ColW, Ctx.BorderStrong, Divider);
-  PablCanvasFillRect (&Ctx, ColX, CurY,
-                      (IconSize * 2 < ColW) ? (IconSize * 2) : ColW,
-                      Ctx.BorderStrong, Accent);
-  CurY += Ctx.BorderStrong + GapLarge;
-
-  UsedH = PablCanvasDrawTextWrapped (&Ctx, ColX, CurY, ColW,
-                                     (INT32)(Ctx.ScreenH / 2U),
-                                     BodyText, BodyPx, FALSE, White,
-                                     (INT32)(BodyPx / 3U), FALSE);
-  CurY += UsedH + GapMed;
-
-  UsedH = PablCanvasDrawTextWrapped (&Ctx, ColX, CurY, ColW,
-                                     (INT32)(Ctx.ScreenH / 6U),
-                                     SubText, SubPx, FALSE,
-                                     IsOrange ? Accent : Muted,
-                                     (INT32)(SubPx / 4U), FALSE);
-  CurY += UsedH + GapLarge;
-
+  Sec = (RemainingSec > 0U) ? RemainingSec : 1U;
   AsciiSPrint (CountBuf, sizeof (CountBuf),
-               PablStr (STR_BOOT_STATE_COUNTDOWN_FMT),
-               (RemainingSec > 0U) ? RemainingSec : 1U);
-  UsedH = PablCanvasDrawTextWrapped (&Ctx, ColX, CurY, ColW,
-                                     (INT32)(Ctx.ScreenH / 8U),
-                                     CountBuf, CountPx, TRUE, White,
-                                     (INT32)(CountPx / 4U), FALSE);
-  CurY += UsedH + GapSmall;
+               (Sec == 1U) ? "Your device will boot in %u second."
+                           : "Your device will boot in %u seconds.",
+               Sec);
+  CurY += DrawBitmap5x12Wrapped (&Ctx, ColX, CurY, ColW, CountBuf,
+                                 BodyScale, LineGap, White);
 
-  HintText = PablStr (STR_BOOT_STATE_CONTINUE_HINT);
-  PillH = (INT32)PablCanvasLineHeight (HintPx) + (GapMed * 2);
-  PillY = (INT32)Ctx.ScreenH - (INT32)(Ctx.ScreenH / 10U) - PillH;
-  if (PillY < (CurY + GapMed)) {
-    PillY = CurY + GapMed;
+  HintH = (INT32)(PABL_BM5X12_H * BodyScale);
+  HintY = (INT32)Ctx.ScreenH - (INT32)(Ctx.ScreenH / 8U) - HintH;
+  if (HintY < (CurY + ParaGap)) {
+    HintY = CurY + ParaGap;
   }
-  if ((PillY + PillH) > ((INT32)Ctx.ScreenH - Ctx.MarginY)) {
-    PillY = (INT32)Ctx.ScreenH - Ctx.MarginY - PillH;
-  }
-
-  if (PillY > CurY) {
-    PablCanvasDrawBox (&Ctx, ColX, PillY, ColW, PillH,
-                       PillBg, Accent, Ctx.BorderThin);
-    PablCanvasDrawTextCentered (&Ctx, ColX + GapMed, PillY,
-                                ColW - (GapMed * 2), PillH,
-                                HintText, HintPx, TRUE, White);
-  }
+  DrawBitmap5x12Wrapped (&Ctx, ColX, HintY, ColW,
+                         "Press Power key to continue immediately.",
+                         BodyScale, LineGap, Muted);
 
   return PablCanvasEndFrame (&Ctx);
 }
