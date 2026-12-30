@@ -36,12 +36,9 @@
 #include <Library/ShutdownServices.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
+#include <Resources/Edk2Ascii8x19.h>
 #if defined(USE_SCREEN_FOR_SERIAL_OUTPUT) && (USE_SCREEN_FOR_SERIAL_OUTPUT == 1)
 #include <Library/FrameBufferSerialPortLib.h>
-extern unsigned font5x12[];
-#define PABL_HAS_BITMAP_FONT5X12 1
-#else
-#define PABL_HAS_BITMAP_FONT5X12 0
 #endif
 #include <Uefi.h>
 
@@ -1709,12 +1706,29 @@ DisplayBootExecutingOverlay (VOID)
   }
 }
 
-#define PABL_BM5X12_W   5U
-#define PABL_BM5X12_H   12U
-#define PABL_BM5X12_ADV 6U
+STATIC UINT32
+ComputeV3BootFontScale (
+  IN UINT32 Width,
+  IN UINT32 Height,
+  IN UINT32 ScaleFactorType
+  )
+{
+  UINT32 NumPerRow = (Width < Height) ? CHAR_NUM_PERROW_POR : CHAR_NUM_PERROW_HOR;
+  UINT32 MaxRowLimit = (Width < Height) ? MAX_ROW_FOR_POR : MAX_ROW_FOR_HOR;
+  UINT32 Scale1 = (Width / EDK2_GLYPH_WIDTH) / NumPerRow;
+  UINT32 Scale2 = (Height / EDK2_GLYPH_HEIGHT) / MaxRowLimit;
+  UINT32 BaseScale = (Scale1 > Scale2) ? Scale2 : Scale1;
+
+  if (BaseScale < 2U) {
+    BaseScale = 1U;
+  } else if (BaseScale > (8U / MAX_FACTORTYPE)) {
+    BaseScale = 8U / MAX_FACTORTYPE;
+  }
+  return BaseScale * ScaleFactorType;
+}
 
 STATIC VOID
-DrawBitmap5x12Char (
+DrawEdk2Bitmap8x19Char (
   IN OUT PABL_CANVAS_CTX               *Ctx,
   IN     INT32                          X,
   IN     INT32                          Y,
@@ -1723,26 +1737,27 @@ DrawBitmap5x12Char (
   IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color
   )
 {
-#if PABL_HAS_BITMAP_FONT5X12
-  UINT32        Idx;
-  UINT32        Word;
-  UINT32        Row;
-  UINT32        Col;
-  CONST UINT32 *Glyph;
+  UINT32       Idx;
+  UINT32       Row;
+  UINT32       Col;
+  CONST UINT8 *Glyph;
 
   if ((Ctx == NULL) || (Scale == 0U)) {
     return;
   }
-  if (((UINT8)Ch < 0x20U) || ((UINT8)Ch > 0x7EU)) {
+  if (((UINT8)Ch < EDK2_ASCII_FIRST) || ((UINT8)Ch > EDK2_ASCII_LAST)) {
     Ch = '?';
   }
-  Idx = (UINT32)((UINT8)Ch - 0x20U) * 2U;
-  Glyph = &font5x12[Idx];
+  Idx = (UINT32)((UINT8)Ch - EDK2_ASCII_FIRST);
+  Glyph = mEdk2Ascii8x19[Idx];
 
-  Word = Glyph[0];
-  for (Row = 0U; Row < (PABL_BM5X12_H / 2U); Row++) {
-    for (Col = 0U; Col < PABL_BM5X12_W; Col++) {
-      if ((Word & 1U) != 0U) {
+  for (Row = 0U; Row < EDK2_GLYPH_HEIGHT; Row++) {
+    UINT8 Bits = Glyph[Row];
+    if (Bits == 0U) {
+      continue;
+    }
+    for (Col = 0U; Col < EDK2_GLYPH_WIDTH; Col++) {
+      if ((Bits & (UINT8)(0x80U >> Col)) != 0U) {
         PablCanvasFillRect (Ctx,
                             X + (INT32)(Col * Scale),
                             Y + (INT32)(Row * Scale),
@@ -1750,41 +1765,18 @@ DrawBitmap5x12Char (
                             (INT32)Scale,
                             Color);
       }
-      Word >>= 1U;
     }
   }
-
-  Word = Glyph[1];
-  for (Row = (PABL_BM5X12_H / 2U); Row < PABL_BM5X12_H; Row++) {
-    for (Col = 0U; Col < PABL_BM5X12_W; Col++) {
-      if ((Word & 1U) != 0U) {
-        PablCanvasFillRect (Ctx,
-                            X + (INT32)(Col * Scale),
-                            Y + (INT32)(Row * Scale),
-                            (INT32)Scale,
-                            (INT32)Scale,
-                            Color);
-      }
-      Word >>= 1U;
-    }
-  }
-#else
-  CHAR8 Str[2];
-  Str[0] = Ch;
-  Str[1] = '\0';
-  PablCanvasDrawText (Ctx, X, Y, Str, PABL_BM5X12_H * Scale, FALSE, Color);
-#endif
 }
 
 STATIC INT32
-DrawBitmap5x12Wrapped (
+DrawEdk2Bitmap8x19Wrapped (
   IN OUT PABL_CANVAS_CTX               *Ctx,
   IN     INT32                          X,
   IN     INT32                          Y,
   IN     INT32                          MaxWidth,
   IN     CONST CHAR8                   *Str,
   IN     UINT32                         Scale,
-  IN     INT32                          LineGapPx,
   IN     EFI_GRAPHICS_OUTPUT_BLT_PIXEL  Color
   )
 {
@@ -1799,8 +1791,8 @@ DrawBitmap5x12Wrapped (
     return 0;
   }
 
-  CharAdv = PABL_BM5X12_ADV * Scale;
-  LineH = PABL_BM5X12_H * Scale;
+  CharAdv = EDK2_GLYPH_WIDTH * Scale;
+  LineH = EDK2_GLYPH_HEIGHT * Scale;
   MaxCols = (UINT32)MaxWidth / CharAdv;
   if (MaxCols == 0U) {
     MaxCols = 1U;
@@ -1815,7 +1807,7 @@ DrawBitmap5x12Wrapped (
     INT32 CurX;
 
     if (Str[Pos] == '\n') {
-      CurY += (INT32)LineH + LineGapPx;
+      CurY += (INT32)LineH;
       Pos++;
       continue;
     }
@@ -1837,10 +1829,10 @@ DrawBitmap5x12Wrapped (
 
     CurX = X;
     for (i = LineStart; i < LineEnd; i++) {
-      DrawBitmap5x12Char (Ctx, CurX, CurY, Str[i], Scale, Color);
+      DrawEdk2Bitmap8x19Char (Ctx, CurX, CurY, Str[i], Scale, Color);
       CurX += (INT32)CharAdv;
     }
-    CurY += (INT32)LineH + LineGapPx;
+    CurY += (INT32)LineH;
 
     Pos = LineEnd;
     if ((Pos < Len) && (Str[Pos] == '\n')) {
@@ -1864,19 +1856,14 @@ RenderBootStateWarningFrame (
   EFI_STATUS                    Status;
   PABL_CANVAS_CTX               Ctx;
   EFI_GRAPHICS_OUTPUT_BLT_PIXEL Black;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL White;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL Muted;
-  EFI_GRAPHICS_OUTPUT_BLT_PIXEL Accent;
-  BOOLEAN                       IsLandscape;
-  UINT32                        RefDim;
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL TextColor;
   UINT32                        BodyScale;
   UINT32                        TitleScale;
+  INT32                         BodyCharW;
+  INT32                         BodyLineH;
   INT32                         ColX;
   INT32                         ColW;
   INT32                         CurY;
-  INT32                         LineGap;
-  INT32                         ParaGap;
-  INT32                         HintH;
   INT32                         HintY;
   UINT32                        Sec;
   CHAR8                         CountBuf[96];
@@ -1887,83 +1874,69 @@ RenderBootStateWarningFrame (
   }
 
   Black = PablRgb (0x00, 0x00, 0x00);
-  White = PablRgb (0xF2, 0xF2, 0xF7);
-  Muted = PablRgb (0xA8, 0xA8, 0xB0);
-  Accent = IsOrange ? PablRgb (0xFF, 0x95, 0x00) : PablRgb (0x34, 0xC7, 0x59);
+  /* Classic AOSP/MTK coloring aligned with v3.0.0 DrawUI BGR_YELLOW / BGR_GREEN */
+  TextColor = IsOrange ? PablRgb (0xFF, 0xFF, 0x00)
+                       : PablRgb (0x00, 0xFF, 0x00);
 
   PablCanvasFillRect (&Ctx, 0, 0, (INT32)Ctx.ScreenW, (INT32)Ctx.ScreenH, Black);
 
-  IsLandscape = (Ctx.ScreenW > Ctx.ScreenH);
-  RefDim = IsLandscape ? Ctx.ScreenH : Ctx.ScreenW;
-  BodyScale = RefDim / 270U;
-  if (BodyScale < 2U) {
-    BodyScale = 2U;
-  } else if (BodyScale > 10U) {
-    BodyScale = 10U;
-  }
-  TitleScale = (BodyScale * 3U) / 2U;
-  if (TitleScale <= BodyScale) {
-    TitleScale = BodyScale + 1U;
-  }
+  BodyScale = ComputeV3BootFontScale (Ctx.ScreenW, Ctx.ScreenH, COMMON_FACTOR);
+  TitleScale = ComputeV3BootFontScale (Ctx.ScreenW, Ctx.ScreenH, BIG_FACTOR);
+  BodyCharW = (INT32)(EDK2_GLYPH_WIDTH * BodyScale);
+  BodyLineH = (INT32)(EDK2_GLYPH_HEIGHT * BodyScale);
 
-  ColW = IsLandscape ? (INT32)((Ctx.ScreenW * 74U) / 100U)
-                     : (INT32)((Ctx.ScreenW * 86U) / 100U);
-  if (ColW < 240) {
-    ColW = (INT32)Ctx.ScreenW - (Ctx.MarginX * 2);
+  ColW = (Ctx.ScreenW > Ctx.ScreenH)
+             ? (INT32)((Ctx.ScreenW * 76U) / 100U)
+             : ((INT32)Ctx.ScreenW - (BodyCharW * 4));
+  if (ColW < (BodyCharW * 20)) {
+    ColW = (INT32)Ctx.ScreenW - (BodyCharW * 2);
+  }
+  if (ColW < BodyCharW) {
+    ColW = (INT32)Ctx.ScreenW;
   }
   ColX = ((INT32)Ctx.ScreenW - ColW) / 2;
-  LineGap = (INT32)(BodyScale * 4U);
-  ParaGap = (INT32)(BodyScale * 10U);
 
-  CurY = Ctx.SafeTopPx + (INT32)(Ctx.ScreenH / 7U);
+  CurY = Ctx.SafeTopPx + (BodyLineH * 2);
 
-  CurY += DrawBitmap5x12Wrapped (
+  CurY += DrawEdk2Bitmap8x19Wrapped (
               &Ctx, ColX, CurY, ColW,
               IsOrange ? "ORANGE STATE" : "GREEN STATE",
-              TitleScale, LineGap, Accent);
-  CurY += ParaGap;
+              TitleScale, TextColor);
+  CurY += BodyLineH;
 
   if (IsOrange) {
-    CurY += DrawBitmap5x12Wrapped (
+    CurY += DrawEdk2Bitmap8x19Wrapped (
                 &Ctx, ColX, CurY, ColW,
                 "Your device has been unlocked and can't be trusted.\n"
-                "Software integrity cannot be guaranteed. Any data stored on the device may be available to attackers.",
-                BodyScale, LineGap, White);
-    CurY += ParaGap;
-    CurY += DrawBitmap5x12Wrapped (
-                &Ctx, ColX, CurY, ColW,
-                "Visit this link on another device:",
-                BodyScale, LineGap, Muted);
-    CurY += DrawBitmap5x12Wrapped (
-                &Ctx, ColX, CurY, ColW,
+                "Software integrity cannot be guaranteed. Any data stored on the device may be available to attackers.\n\n"
+                "Visit this link on another device:\n"
                 "g.co/ABH",
-                BodyScale, LineGap, Accent);
+                BodyScale, TextColor);
   } else {
-    CurY += DrawBitmap5x12Wrapped (
+    CurY += DrawEdk2Bitmap8x19Wrapped (
                 &Ctx, ColX, CurY, ColW,
                 "Your device is booting in GREEN verified state and can be trusted.\n"
                 "Bootloader is locked or Spoof GREEN is active under PABL-FB.",
-                BodyScale, LineGap, White);
+                BodyScale, TextColor);
   }
 
-  CurY += ParaGap;
+  CurY += BodyLineH;
 
   Sec = (RemainingSec > 0U) ? RemainingSec : 1U;
   AsciiSPrint (CountBuf, sizeof (CountBuf),
                (Sec == 1U) ? "Your device will boot in %u second."
                            : "Your device will boot in %u seconds.",
                Sec);
-  CurY += DrawBitmap5x12Wrapped (&Ctx, ColX, CurY, ColW, CountBuf,
-                                 BodyScale, LineGap, White);
+  CurY += DrawEdk2Bitmap8x19Wrapped (&Ctx, ColX, CurY, ColW, CountBuf,
+                                     BodyScale, TextColor);
 
-  HintH = (INT32)(PABL_BM5X12_H * BodyScale);
-  HintY = (INT32)Ctx.ScreenH - (INT32)(Ctx.ScreenH / 8U) - HintH;
-  if (HintY < (CurY + ParaGap)) {
-    HintY = CurY + ParaGap;
+  HintY = (INT32)Ctx.ScreenH - (BodyLineH * 3);
+  if (HintY < (CurY + BodyLineH)) {
+    HintY = CurY + BodyLineH;
   }
-  DrawBitmap5x12Wrapped (&Ctx, ColX, HintY, ColW,
-                         "Press Power key to continue immediately.",
-                         BodyScale, LineGap, Muted);
+  DrawEdk2Bitmap8x19Wrapped (&Ctx, ColX, HintY, ColW,
+                             "Press Power key to continue immediately.",
+                             BodyScale, TextColor);
 
   return PablCanvasEndFrame (&Ctx);
 }
