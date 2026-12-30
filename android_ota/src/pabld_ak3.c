@@ -35,6 +35,7 @@
 #define PABL_AK3_WORK_DIR    PABL_WORK_DIR "/ak3"
 #define PABL_AK3_BACKUP_DIR  PABL_DATA_DIR "/backups/ak3"
 #define PABL_AK3_LOG_PATH    PABL_DATA_DIR "/logs/ak3_flash.log"
+#define PABLD_DEFAULT_BIN_PATH "/data/adb/modules/pabl_ota_bridge/bin/pabld"
 
 /* ---------------- small helpers ---------------- */
 
@@ -1011,57 +1012,75 @@ int pabld_cmd_flash_ak3(int argc, char **argv)
     ak3_logf(lf, "INFO", "flash-ak3 done");
 
     /* The physical flash is already committed and read-back verified; post-flash
-     * housekeeping must never turn a successful flash into a reported failure. */
-    if (!no_vbh_sync) {
-        pid_t sp = fork();
-        if (sp == 0) {
-            char *sargv[] = { argv[0], (char *)"sync-vbh", (char *)"--slot", (char *)"active", NULL };
-            int src = pabld_cmd_sync_vbh(5, sargv);
-            _exit(src == 0 ? 0 : 1);
-        } else if (sp > 0) {
-            int sst = 0;
-            int waited_ms = 0;
-            int finished = 0;
-            for (;;) {
-                pid_t w = waitpid(sp, &sst, WNOHANG);
-                if (w == sp) {
-                    finished = 1;
-                    break;
-                }
-                if (w < 0) break;
-                if (waited_ms >= 30000) {
-                    kill(sp, SIGKILL);
-                    (void)waitpid(sp, &sst, 0);
-                    break;
-                }
-                usleep(100000);
-                waited_ms += 100;
-            }
-            if (!finished || !WIFEXITED(sst) || WEXITSTATUS(sst) != 0) {
-                ak3_logf(lf, "WARN", "post-flash sync-vbh did not complete cleanly (status=0x%x)", sst);
-            }
-        } else {
-            ak3_logf(lf, "WARN", "post-flash sync-vbh fork failed: %s", strerror(errno));
-        }
-    }
+     * housekeeping must never turn a successful flash into a reported failure.
+     * Run each follow-up as a fresh pabld process (fork+exec) so it behaves
+     * exactly like the standalone CLI and cannot inherit in-process state. */
     {
-        pid_t up = fork();
-        if (up == 0) {
-            pabld_update_module_prop_description(NULL);
-            _exit(0);
-        } else if (up > 0) {
-            int ust = 0;
-            int waited_ms = 0;
-            for (;;) {
-                pid_t w = waitpid(up, &ust, WNOHANG);
-                if (w == up || w < 0) break;
-                if (waited_ms >= 10000) {
-                    kill(up, SIGKILL);
-                    (void)waitpid(up, &ust, 0);
-                    break;
+        char self_path[PATH_MAX];
+        ssize_t sl = readlink("/proc/self/exe", self_path, sizeof(self_path) - 1);
+        if (sl > 0 && (size_t)sl < sizeof(self_path)) {
+            self_path[sl] = '\0';
+        } else {
+            self_path[0] = '\0';
+        }
+
+        if (!no_vbh_sync) {
+            pid_t sp = fork();
+            if (sp == 0) {
+                if (self_path[0]) {
+                    execl(self_path, "pabld", "sync-vbh", "--slot", "active", (char *)NULL);
                 }
-                usleep(100000);
-                waited_ms += 100;
+                execl(PABLD_DEFAULT_BIN_PATH, "pabld", "sync-vbh", "--slot", "active", (char *)NULL);
+                _exit(127);
+            } else if (sp > 0) {
+                int sst = 0;
+                int waited_ms = 0;
+                int finished = 0;
+                for (;;) {
+                    pid_t w = waitpid(sp, &sst, WNOHANG);
+                    if (w == sp) {
+                        finished = 1;
+                        break;
+                    }
+                    if (w < 0) break;
+                    if (waited_ms >= 60000) {
+                        kill(sp, SIGKILL);
+                        (void)waitpid(sp, &sst, 0);
+                        break;
+                    }
+                    usleep(100000);
+                    waited_ms += 100;
+                }
+                if (!finished || !WIFEXITED(sst) || WEXITSTATUS(sst) != 0) {
+                    ak3_logf(lf, "WARN", "post-flash sync-vbh did not complete cleanly (status=0x%x)", sst);
+                }
+            } else {
+                ak3_logf(lf, "WARN", "post-flash sync-vbh fork failed: %s", strerror(errno));
+            }
+        }
+
+        {
+            pid_t up = fork();
+            if (up == 0) {
+                if (self_path[0]) {
+                    execl(self_path, "pabld", "update-prop", (char *)NULL);
+                }
+                execl(PABLD_DEFAULT_BIN_PATH, "pabld", "update-prop", (char *)NULL);
+                _exit(127);
+            } else if (up > 0) {
+                int ust = 0;
+                int waited_ms = 0;
+                for (;;) {
+                    pid_t w = waitpid(up, &ust, WNOHANG);
+                    if (w == up || w < 0) break;
+                    if (waited_ms >= 15000) {
+                        kill(up, SIGKILL);
+                        (void)waitpid(up, &ust, 0);
+                        break;
+                    }
+                    usleep(100000);
+                    waited_ms += 100;
+                }
             }
         }
     }
