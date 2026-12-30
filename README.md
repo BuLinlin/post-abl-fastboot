@@ -43,7 +43,7 @@
   - 支持按 UFS LUN 刷入分区表（`fastboot flash partition:<LUN>`，默认不擦除 LUN 数据）
   - `fastboot fetch` 导出设备物理分区和逻辑分区（实验性）
   - 支持 `fastboot boot` 从内存引导二进制
-  - `fastboot stage emergencyunlockplz` + `fastboot oem unlock-go` 可帮助在设备变砖时解锁 Bootloader 自救
+  - `fastboot oem toggle-oem-unlock <0|1>` 可双向切换 FRP 允许解锁开关，配合 `fastboot flashing unlock` 解锁或保护 Bootloader
 - NO_AVB 高级支持：
   - 通过 `fastboot boot` 或尾随的  `kernel_boot` 引导内核
   - 查询或清零 RPMB 回滚索引（具体风险请先评估相关说明）
