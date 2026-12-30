@@ -22,7 +22,7 @@ static void print_usage(const char *prog)
             "capture-pinned [--force] [--reload|--async-reload]|capture-vbh --slot active|a|b --vbmeta <img> --boot <img> [--recovery <img>] [--vbmeta-system <img>]|"
             "compute-vbh [--slot active|a|b|ab] [--json]|sync-vbh [--slot active|a|b|ab] [--force] [--json]|"
             "rebuild-vbh [--dry-run|--apply|--restore] [--force] [--slot active|a|b] [--json]|"
-            "update-prop|clear-error|verify-boot <path>|"
+            "update-prop|clear-error|verify-boot <path>|check-pabl [--slot active|a|b|any]|"
             "init-baseline ...|restore-init-boot [--force] [--no-reload]|"
             "config-get [--json]|config-set ...|config-set-url <url>|locale [--config-file <path>]|webui-init [--json] [--include-status]|"
             "update-hint-get|update-hint-set|update-hint-dismiss|update-hint-clear|"
@@ -91,6 +91,7 @@ int main(int argc, char **argv)
         return 0;
     }
     if (strcmp(sub, "verify-boot") == 0 && argc >= 3) return pabld_cmd_verify_boot(argv[2]);
+    if (strcmp(sub, "check-pabl") == 0) return pabld_cmd_check_pabl(argc, argv);
     if (strcmp(sub, "init-baseline") == 0) {
         int rc = pabld_cmd_init_baseline(argc, argv);
         if (rc == 0) {

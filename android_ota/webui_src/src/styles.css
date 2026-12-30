@@ -30,6 +30,10 @@
   flex: 1 1 auto;
 }
 
+.pabl-miuix-shell--no-nav .pabl-miuix-content {
+  padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
 .pabl-page-enter {
   animation: pablPageIn 0.18s ease;
 }
@@ -80,6 +84,11 @@
   color: #5c3400;
 }
 
+.pabl-hero--err {
+  background: linear-gradient(135deg, #fde2e2, #fff0f0);
+  color: #6b1111;
+}
+
 .pabl-hero--neutral {
   background: var(--m-color-tertiary-container);
   color: var(--m-color-on-tertiary-container);
@@ -93,6 +102,11 @@
 .m-theme-dark .pabl-hero--warn {
   background: linear-gradient(135deg, #3b2608, #2b1b05);
   color: #ffdca8;
+}
+
+.m-theme-dark .pabl-hero--err {
+  background: linear-gradient(135deg, #421212, #2d0c0c);
+  color: #ffd0d0;
 }
 
 .pabl-hero__logo {

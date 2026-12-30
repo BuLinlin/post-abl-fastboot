@@ -42,22 +42,33 @@ const navItems = computed(() => [
 ]);
 
 const pageTitle = computed(() => {
-  if (activeTab.value === 0) return t("header.title");
+  if (snap.value.pablNotInstalled || activeTab.value === 0) return t("header.title");
   const keys = ["nav.home", "nav.update", "nav.settings", "nav.plugins", "nav.diag"];
   return t(keys[activeTab.value] || "header.title");
 });
 
+watch(
+  () => snap.value.pablNotInstalled,
+  (missing) => {
+    if (missing) activeTab.value = 0;
+  },
+  { immediate: true }
+);
+
 function onSwitchTab(idx) {
+  if (snap.value.pablNotInstalled && idx !== 0) return;
   activeTab.value = idx;
   window.scrollTo(0, 0);
 }
 
 function onJumpToVbh() {
+  if (snap.value.pablNotInstalled) return;
   activeTab.value = 2;
   focusVbhTick.value++;
 }
 
 const topRefreshBusy = computed(() => {
+  if (snap.value.pablNotInstalled) return !!snap.value.initLoading;
   if (activeTab.value === 3) return !!(snap.value.configLoading || snap.value.pluginToggleBusy);
   if (activeTab.value === 4) return !!snap.value.statusLoading;
   return !!snap.value.initLoading;
@@ -65,7 +76,9 @@ const topRefreshBusy = computed(() => {
 
 function onTopRefresh() {
   if (topRefreshBusy.value) return;
-  if (activeTab.value === 3) {
+  if (snap.value.pablNotInstalled) {
+    props.bridge.reloadInfo();
+  } else if (activeTab.value === 3) {
     props.bridge.loadConfig();
   } else if (activeTab.value === 4) {
     props.bridge.refreshStatus();
@@ -89,7 +102,7 @@ watch(
 </script>
 
 <template>
-  <div class="pabl-miuix-shell">
+  <div :class="['pabl-miuix-shell', { 'pabl-miuix-shell--no-nav': snap.pablNotInstalled }]">
     <div class="pabl-miuix-topbar">
       <MiuixTopAppBar :title="pageTitle" :large-title="pageTitle" :large="true">
         <template #actions>
@@ -117,23 +130,25 @@ watch(
       </div>
 
       <HomePage
-        v-show="activeTab === 0"
+        v-show="snap.pablNotInstalled || activeTab === 0"
         :snap="snap"
         :bridge="bridge"
         @jump-vbh="onJumpToVbh"
       />
-      <UpdatePage v-show="activeTab === 1" :snap="snap" :bridge="bridge" />
-      <SettingsPage
-        v-show="activeTab === 2"
-        :snap="snap"
-        :bridge="bridge"
-        :focus-vbh-tick="focusVbhTick"
-      />
-      <PluginsPage v-show="activeTab === 3" :snap="snap" :bridge="bridge" />
-      <DiagPage v-show="activeTab === 4" :snap="snap" :bridge="bridge" />
+      <template v-if="!snap.pablNotInstalled">
+        <UpdatePage v-show="activeTab === 1" :snap="snap" :bridge="bridge" />
+        <SettingsPage
+          v-show="activeTab === 2"
+          :snap="snap"
+          :bridge="bridge"
+          :focus-vbh-tick="focusVbhTick"
+        />
+        <PluginsPage v-show="activeTab === 3" :snap="snap" :bridge="bridge" />
+        <DiagPage v-show="activeTab === 4" :snap="snap" :bridge="bridge" />
+      </template>
     </main>
 
-    <div class="pabl-bottom-nav-wrap">
+    <div v-if="!snap.pablNotInstalled" class="pabl-bottom-nav-wrap">
       <MiuixNavigationBar
         :model-value="activeTab"
         :items="navItems"

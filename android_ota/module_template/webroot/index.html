@@ -79,6 +79,12 @@
   body.theme-console .banner-warn { background: #fff8e6; border: 1px solid #d48806; border-left: 4px solid #b50; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
   body.theme-console .banner-warn .banner-body { flex: 1 1 auto; line-height: 1.45; }
   body.theme-console .banner-warn .banner-close { flex: 0 0 auto; margin: 0; }
+  body.theme-console .banner-err { background: #fdecec; border: 1px solid #d93025; border-left: 4px solid #b00; color: #5f0c0c; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
+  body.theme-console .banner-err .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  body.theme-console #console_root.pabl-not-installed .pabl-feature-box,
+  body.theme-console #console_root.pabl-not-installed .pabl-only-row,
+  body.theme-console #console_root.pabl-not-installed #btn_reboot_pabl,
+  body.theme-console #console_root.pabl-not-installed #reboot_pabl_hint { display: none !important; }
   body.theme-console .license-backdrop { z-index: 10050; background: rgba(0,0,0,0.65); }
   body.theme-console .license-box { max-width: 620px; border: 2px solid #8b1a1a; }
   body.theme-console .license-hdr { background: #fbeaea; border: 1px solid #c97a7a; color: #7a0e0e; }
@@ -114,6 +120,12 @@
     <select id="lang_select" data-i18n-aria-label="header.langAria" aria-label="Select display language"></select>
   </div>
 </div>
+<div id="pabl_missing_banner" class="banner-err" style="display:none;">
+  <div class="banner-body">
+    <b id="pabl_missing_title" data-i18n="pablMissing.title">PABL-FB Not Installed</b>
+    <div id="pabl_missing_desc" style="margin-top:4px;"></div>
+  </div>
+</div>
 <div id="ksu_restore_banner" class="banner-info" style="display:none;">
   <div class="banner-body" data-i18n="banner.ksuNoRestoreNeeded">
     Tip: Before installing a system update (OTA), you do not need to click "Restore Images / Uninstall" in KernelSU Manager (doing so will not break anything). This module automatically prepares a clean stock backup for updates and keeps Root after updating.
@@ -137,14 +149,14 @@
     <tr><th data-i18n="sec1.runningPabl">Current PABL-FB</th><td id="v_pabl">-</td></tr>
     <tr><th data-i18n="sec1.activeSlot">Active Slot</th><td id="v_slot">-</td></tr>
     <tr><th data-i18n="sec1.pablSlots">Installed Slots</th><td id="v_slots_pabl">-</td></tr>
-    <tr><th data-i18n="sec1.pinnedPabl">PABL-FB Backup</th><td id="v_pinned">-</td></tr>
-    <tr><th data-i18n="sec1.primaryBootOs">Default Boot OS</th><td id="v_primary_os">-</td></tr>
-    <tr><th data-i18n="sec1.vbhStatus">VBHash Status</th><td id="v_vbh_state">-</td></tr>
-    <tr><th data-i18n="sec1.miscState">Boot Update Notice</th><td id="h_state">-</td></tr>
-    <tr><th data-i18n="sec1.hintLatestPabl">Latest PABL-FB</th><td id="h_pabl">-</td></tr>
-    <tr><th data-i18n="sec1.hintDismissedCode">Ignored Version</th><td id="h_dismiss">-</td></tr>
-    <tr><th data-i18n="sec1.hintLatestModule">Latest Module</th><td id="h_mod">-</td></tr>
-    <tr><th data-i18n="sec1.checkedTimestamp">Last Checked</th><td id="h_time">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.pinnedPabl">PABL-FB Backup</th><td id="v_pinned">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.primaryBootOs">Default Boot OS</th><td id="v_primary_os">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.vbhStatus">VBHash Status</th><td id="v_vbh_state">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.miscState">Boot Update Notice</th><td id="h_state">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.hintLatestPabl">Latest PABL-FB</th><td id="h_pabl">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.hintDismissedCode">Ignored Version</th><td id="h_dismiss">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.hintLatestModule">Latest Module</th><td id="h_mod">-</td></tr>
+    <tr class="pabl-only-row"><th data-i18n="sec1.checkedTimestamp">Last Checked</th><td id="h_time">-</td></tr>
   </table>
   <div class="row">
     <button id="btn_reload_info" onclick="reloadInfo()" data-i18n="sec1.reloadBtn">Refresh Info</button>
@@ -153,7 +165,7 @@
   </div>
 </div>
 
-<div class="box">
+<div class="box pabl-feature-box">
   <h2 data-i18n="sec2.title">2. Check Updates</h2>
   <div class="row">
     <span data-i18n="sec2.manifestUrlLabel">Update Source URL:</span><br>
@@ -172,7 +184,7 @@
   </table>
 </div>
 
-<div class="box">
+<div class="box pabl-feature-box">
   <h2 data-i18n="sec3.title">3. Update PABL-FB</h2>
   <div class="row" id="target_policy_row">
     Target slots: <span id="f_targets">-</span>. Updates all slots with PABL-FB while keeping your system kernel and backup intact.
@@ -198,7 +210,7 @@
   <pre id="flash_pre">(idle)</pre>
 </div>
 
-<div class="box">
+<div class="box pabl-feature-box">
   <h2 data-i18n="sec4.title">4. OTA &amp; Root / Recovery Settings</h2>
   <div class="row">
     <b data-i18n="sec4.pinTitle">Partitions to Keep After OTA:</b>
@@ -311,7 +323,7 @@
   </div>
 </div>
 
-<div class="box" id="vbh_card">
+<div class="box pabl-feature-box" id="vbh_card">
   <h2 data-i18n="vbh.title">VBHash Repair (Ported / Modified ROMs)</h2>
   <div class="row" style="font-size:12px;color:#555;" data-i18n="vbh.desc">
     For ported or modified ROMs that disable AVB verification (causing an empty or all-zero VBHash), rebuild a valid NO_AVB metadata chain in one click while preserving your OEM Root of Trust key (/data decryption stays intact) and security patch level.
@@ -332,7 +344,7 @@
   </div>
 </div>
 
-<div class="box">
+<div class="box pabl-feature-box">
   <h2 data-i18n="plugins.title">Plugins &amp; Event Hooks</h2>
   <div class="row" style="font-size:12px;color:#555;" data-i18n="plugins.desc">Manage built-in and custom event plugins installed in this module or user data directory.</div>
   <div class="row">
@@ -355,7 +367,7 @@
   </div>
 </div>
 
-<div class="box">
+<div class="box pabl-feature-box">
   <h2 data-i18n="sec5.title">5. Status &amp; Diagnostics</h2>
   <button id="btn_refresh_status" onclick="refreshStatus()" data-i18n="sec5.refreshStatusBtn">Refresh Status</button>
   <pre id="status_pre">(click Refresh Status)</pre>
@@ -559,6 +571,7 @@ function isKsuBannerDismissed() {
 }
 
 function shouldShowKsuBanner() {
+  if (isPablNotInstalled(gState)) return false;
   if (isKsuBannerDismissed()) return false;
   return !!(gConfig && gConfig.ksud_restore_init_boot);
 }
@@ -818,6 +831,41 @@ function activeSlotHasPabl(st) {
   if (st.active_slot === "_a") return !!st.boot_a_has_pabl;
   if (st.active_slot === "_b") return !!st.boot_b_has_pabl;
   return !!(st.boot_a_has_pabl || st.boot_b_has_pabl);
+}
+
+function anySlotHasPabl(st) {
+  if (!st) return false;
+  return !!(st.boot_a_has_pabl || st.boot_b_has_pabl);
+}
+
+function isPablNotInstalled(st) {
+  return !!(st && !activeSlotHasPabl(st));
+}
+
+function renderPablAvailabilityUi() {
+  var missing = isPablNotInstalled(gState);
+  var root = document.getElementById("console_root");
+  if (root) {
+    root.classList.toggle("pabl-not-installed", missing);
+  }
+  var banner = document.getElementById("pabl_missing_banner");
+  var desc = document.getElementById("pabl_missing_desc");
+  if (banner) {
+    banner.style.display = missing ? "flex" : "none";
+  }
+  if (desc && missing) {
+    if (anySlotHasPabl(gState)) {
+      desc.textContent = t("pablMissing.descInactiveOnly", {
+        slot: (gState && gState.active_slot) ? gState.active_slot : t("val.unknown")
+      });
+    } else {
+      desc.textContent = t("pablMissing.descNone");
+    }
+  }
+  if (missing) {
+    if (gBrowser.open) closeFileBrowser(false);
+    if (gPluginModal.open) closePluginModal();
+  }
 }
 
 function updateRebootButton() {
@@ -1144,6 +1192,7 @@ function targetSlotDesc(st) {
 
 function renderState() {
   var st = gState;
+  renderPablAvailabilityUi();
   if (!st) {
     var ft = document.getElementById("f_targets");
     if (ft) ft.textContent = "-";
@@ -1182,6 +1231,8 @@ function renderState() {
   document.getElementById("h_dismiss").textContent = st.valid ? ("#" + st.dismissed_code) : "-";
   document.getElementById("h_mod").textContent = st.valid && st.latest_mod_name ? (st.latest_mod_name + " (#" + st.latest_mod_code + ")") : "-";
   document.getElementById("h_time").textContent = st.valid ? fmtTime(st.checked_unix_time) : "-";
+  renderKsuBanner();
+  renderVbhStatus();
   renderBootSplashUi();
   emitPablSnapshot();
 }
@@ -1495,6 +1546,7 @@ function selectFileFromBrowser(fullPath) {
 
 function renderDynamicUi() {
   gI18nSeq++;
+  renderPablAvailabilityUi();
   renderKsuBanner();
   renderVbhStatus();
   renderLicenseNoticeModal();
@@ -2604,7 +2656,7 @@ function renderVbhStatus() {
   var btnSys = document.getElementById("btn_vbh_reboot_sys");
   var btnRef = document.getElementById("btn_vbh_refresh");
 
-  var showWarnBanner = !!(gVbh && !gVbh.unsupported && gVbh.eligible && gVbh.needs_rebuild);
+  var showWarnBanner = !!(!isPablNotInstalled(gState) && gVbh && !gVbh.unsupported && gVbh.eligible && gVbh.needs_rebuild);
   if (banner) {
     banner.style.display = showWarnBanner ? "flex" : "none";
   }
@@ -3590,7 +3642,9 @@ function getPablSnapshot() {
     locales: window.PablI18n ? window.PablI18n.getSupportedLocales() : [],
     envWarnVisible: gEnvWarnVisible,
     ksuBannerVisible: shouldShowKsuBanner(),
-    vbhBannerVisible: !!(gVbh && !gVbh.unsupported && gVbh.eligible && gVbh.needs_rebuild),
+    vbhBannerVisible: !!(!isPablNotInstalled(gState) && gVbh && !gVbh.unsupported && gVbh.eligible && gVbh.needs_rebuild),
+    pablNotInstalled: isPablNotInstalled(gState),
+    anySlotHasPabl: anySlotHasPabl(gState),
     msg: gLastMsg ? {
       type: gLastMsg.type,
       key: gLastMsg.key,

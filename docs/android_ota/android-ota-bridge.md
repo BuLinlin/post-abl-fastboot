@@ -89,7 +89,7 @@ bash android_ota/build_module.sh
 
 ### 2. Day-0 基线导入
 
-刷入 PABL-FB 与可用 NO_AVB `abl`/`xbl` 并开机后安装模块，`customize.sh` 会自动执行 `pabld capture-pinned` 将现役 `abl`/`xbl` 存入 `/data/adb/pabl_ota/pinned/`（不触碰 `stock/`）。全量 OTA 随即就绪；增量 OTA 按手头备份二选一：
+刷入 PABL-FB 与可用 NO_AVB `abl`/`xbl` 并开机后安装模块，`customize.sh` 会先通过 `pabld check-pabl` 校验当前活动槽位是否已安装 PABL-FB；确认已安装后自动执行 `pabld capture-pinned` 将现役 `abl`/`xbl` 存入 `/data/adb/pabl_ota/pinned/`（不触碰 `stock/`）。若当前活动槽位未安装 PABL-FB，安装脚本与开机 `BOOT_COMPLETED` 通知均会发出告警，并跳过自动抓取固定分区以避免误存原厂启动链镜像。全量 OTA 随即就绪；增量 OTA 按手头备份二选一：
 
 - 路径 A（保留纯净原厂镜像，立即可用增量 OTA）：
 
@@ -129,6 +129,7 @@ bash android_ota/build_module.sh
 - 本地镜像与插件选择统一使用 `pabld list-dir` 单层浏览弹窗（绕过 FUSE，直读 `/data/media/0`）与 SAF `stage-b64` stdin 流式上传。
 - 支持策略配置、`misc+0x1000` 开机提示枚举切换（含 5 秒启动阻塞提示与 AVB2 Passthrough 自动禁用）、原厂 `init_boot` 影子导出、镜像导入、移植/自改 ROM 的 VBHash 一键重建与备份还原，以及插件管理（安装/启停/配置/沙箱 `<iframe srcdoc>` 页面）。
 - 首次打开弹出带 10 秒倒计时的非商业许可声明弹窗；顶部提示横幅在 `ksud_restore_init_boot` 开启时显示。
+- 当检测到当前活动槽位未安装 PABL-FB 时，Console 与 Miuix 双主题 WebUI 均会在顶部显示显著告警横幅（区分双槽位均未安装与仅非活动槽位存在两种情况），并隐藏重启进入 PABL-FB、更新检查/在线与本地刷入、OTA/Root/Recovery 设置、VBHash 修复、插件管理与状态诊断等其他功能入口，仅保留基础设备与槽位状态、刷新按钮、语言/主题外观切换及软件声明入口。
 
 ## WebUI 维护流程与构建门禁
 

@@ -26,9 +26,13 @@ window.PablI18n.register("en", {
   "home.moreInfo": "More Info",
   "home.showLess": "Show Less",
   "home.heroOk": "PABL-FB Active",
-  "home.heroNoPabl": "PABL-FB Inactive",
+  "home.heroNoPabl": "PABL-FB Not Installed",
   "home.heroNoKsu": "Preview Mode",
   "home.heroVbhWarn": "VBHash Needs Repair",
+
+  "pablMissing.title": "PABL-FB Not Installed",
+  "pablMissing.descNone": "PABL-FB was not detected on either boot slot. Please flash PABL-FB first; OTA protection and other features are disabled and hidden until PABL-FB is installed.",
+  "pablMissing.descInactiveOnly": "PABL-FB is not installed on the active slot ({slot}) and was only detected on the inactive slot. Switch back to the PABL-FB slot or reflash PABL-FB on the active slot; other features are hidden until the active slot hosts PABL-FB.",
 
   "settings.appearanceTitle": "Appearance & Language",
 

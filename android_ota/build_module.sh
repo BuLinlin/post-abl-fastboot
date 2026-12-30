@@ -1896,7 +1896,7 @@ with tempfile.TemporaryDirectory() as ptd:
                    env=base_env, check=True, capture_output=True)
     assert not os.path.exists(zd_dir) and not os.path.exists(os.path.join(data_d, "plugin_data", "zip_demo"))
 cust_txt = open(os.path.join(stage_dir, "customize.sh"), encoding="utf-8").read()
-for req_tok in ("ota-check", "MODULE_HOT_INSTALL_REQUEST=true", "MODULE_HOT_RUN_SCRIPT=hotinstall.sh", "KSU_HAS_HOT_INSTALL", "update_manifest_url=https://raw.githubusercontent.com/WASDDestroy/post-abl-fastboot/main/update.json"):
+for req_tok in ("ota-check", "check-pabl", "inst.pabl_not_installed", "MODULE_HOT_INSTALL_REQUEST=true", "MODULE_HOT_RUN_SCRIPT=hotinstall.sh", "KSU_HAS_HOT_INSTALL", "update_manifest_url=https://raw.githubusercontent.com/WASDDestroy/post-abl-fastboot/main/update.json"):
     assert req_tok in cust_txt, f"Missing '{req_tok}' in customize.sh"
 
 pfd_txt = open(os.path.join(stage_dir, "post-fs-data.sh"), encoding="utf-8").read()
@@ -1959,13 +1959,18 @@ for miuix_asset in ("miuix/miuix-ui.js", "miuix/miuix-ui.css"):
     assert os.path.isfile(ma_path) and os.path.getsize(ma_path) > 0, f"Missing built Miuix asset: {ma_path}"
 
 assert "gConfig.ksud_restore_init_boot" in html, "Banner must be gated on gConfig.ksud_restore_init_boot"
+for pabl_gate_tok in ("pabl_missing_banner", "pabl-not-installed", "pabl-feature-box", "isPablNotInstalled", "renderPablAvailabilityUi"):
+    assert pabl_gate_tok in html, f"Missing PABL-FB missing gate token '{pabl_gate_tok}' in index.html"
 m_rcs = re.search(r"function\s+renderConfigStatus\s*\([^)]*\)\s*\{([^}]*)", html)
 assert m_rcs and "renderKsuBanner()" in m_rcs.group(1), "renderKsuBanner() must be called inside renderConfigStatus()"
 assert 'LICENSE_NOTICE_LS_KEY = "pabl_ota_license_notice_ack_v1"' in html, "Missing LICENSE_NOTICE_LS_KEY in index.html"
 assert "LICENSE_NOTICE_DELAY_SEC = 10" in html, "First-open license notice must enforce 10s delay"
 assert 'id="license_modal"' in html and "maybeShowFirstOpenLicenseNotice();" in html, "Missing first-open license notice modal hook"
 m_rdu = re.search(r"function\s+renderDynamicUi\s*\([^)]*\)\s*\{([^}]*)", html)
-assert m_rdu and "renderLicenseNoticeModal()" in m_rdu.group(1), "renderLicenseNoticeModal() must be called inside renderDynamicUi()"
+assert m_rdu and "renderLicenseNoticeModal()" in m_rdu.group(1) and "renderPablAvailabilityUi()" in m_rdu.group(1), "renderLicenseNoticeModal() & renderPablAvailabilityUi() must be called inside renderDynamicUi()"
+app_vue_txt = open(os.path.join(webui_src_dir, "App.vue"), encoding="utf-8").read()
+home_vue_txt = open(os.path.join(webui_src_dir, "components", "HomePage.vue"), encoding="utf-8").read()
+assert "pablNotInstalled" in app_vue_txt and "pablNotInstalled" in home_vue_txt and "pablMissing.title" in home_vue_txt, "Miuix WebUI must alert and hide tabs when PABL-FB is not installed"
 
 forbidden_locale_terms = (
     "misc+0x1000",
@@ -2019,6 +2024,7 @@ for lang, bundle in (("en", en), ("zh-CN", zh)):
             "  ro.product.vendor.device) echo \"${MOCK_VENDOR_DEV:-}\" ;;\n"
             "  ro.product.device) echo \"${MOCK_PROP_DEV:-}\" ;;\n"
             "  ro.product.model) echo \"${MOCK_PROP_MODEL:-}\" ;;\n"
+            "  ro.boot.slot_suffix) echo \"${MOCK_SLOT_SUFFIX:-}\" ;;\n"
             "  *) echo \"\" ;;\n"
             "esac\n"
         )
@@ -2090,6 +2096,31 @@ for lang, bundle in (("en", en), ("zh-CN", zh)):
     assert r_spoof.returncode != 0 and "installed slot" in (r_spoof.stderr + r_spoof.stdout), (
         f"Expected installed-slot mismatch rejection, got rc={r_spoof.returncode} err={r_spoof.stderr!r}"
     )
+
+    # End-to-end check-pabl exit codes: 0=active installed, 2=inactive only, 3=neither slot installed
+    stock_boot_path = os.path.join(fp_dir, "stock_boot.img")
+    with open(stock_boot_path, "wb") as sf:
+        sf.write(b"ANDROID!" + (b"\x00" * (9 * 1024 * 1024 - 8)))
+    cp_a_ok = subprocess.run(
+        [pabld_host, "check-pabl", "--boot-a", slot_a_path, "--boot-b", stock_boot_path],
+        env={**fp_env, "MOCK_SLOT_SUFFIX": "_a"}, capture_output=True, text=True,
+    )
+    assert cp_a_ok.returncode == 0 and "INSTALLED slot=_a" in cp_a_ok.stdout, (cp_a_ok.returncode, cp_a_ok.stdout)
+    cp_b_inactive = subprocess.run(
+        [pabld_host, "check-pabl", "--boot-a", slot_a_path, "--boot-b", stock_boot_path],
+        env={**fp_env, "MOCK_SLOT_SUFFIX": "_b"}, capture_output=True, text=True,
+    )
+    assert cp_b_inactive.returncode == 2 and "NOT_INSTALLED_ACTIVE slot=_b" in cp_b_inactive.stdout, (cp_b_inactive.returncode, cp_b_inactive.stdout)
+    cp_none = subprocess.run(
+        [pabld_host, "check-pabl", "--boot-a", stock_boot_path, "--boot-b", stock_boot_path],
+        env={**fp_env, "MOCK_SLOT_SUFFIX": "_a"}, capture_output=True, text=True,
+    )
+    assert cp_none.returncode == 3 and "NOT_INSTALLED slot=_a" in cp_none.stdout, (cp_none.returncode, cp_none.stdout)
+    cp_any_ok = subprocess.run(
+        [pabld_host, "check-pabl", "--slot", "any", "--boot-a", slot_a_path, "--boot-b", stock_boot_path],
+        env={**fp_env, "MOCK_SLOT_SUFFIX": "_b"}, capture_output=True, text=True,
+    )
+    assert cp_any_ok.returncode == 0, (cp_any_ok.returncode, cp_any_ok.stdout)
 
 # End-to-end core i18n parity, locale priority, PABL_LOCALE plugin passthrough, and POSIX sh helper tests
 core_i18n_path = os.path.join(script_dir, "i18n", "messages.json")

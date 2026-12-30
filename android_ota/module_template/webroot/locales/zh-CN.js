@@ -26,9 +26,13 @@ window.PablI18n.register("zh-CN", {
   "home.moreInfo": "更多信息",
   "home.showLess": "收起",
   "home.heroOk": "PABL-FB 运行正常",
-  "home.heroNoPabl": "当前槽位未安装",
+  "home.heroNoPabl": "未安装 PABL-FB",
   "home.heroNoKsu": "预览模式",
   "home.heroVbhWarn": "VBHash 待修复",
+
+  "pablMissing.title": "未安装 PABL-FB",
+  "pablMissing.descNone": "在双槽位中均未检测到已安装的 PABL-FB。请先刷入 PABL-FB，在此之前 OTA 保护与其他功能入口已停用并隐藏。",
+  "pablMissing.descInactiveOnly": "当前活动槽位（{slot}）未安装 PABL-FB（仅在非活动槽位检测到）。请切换回已安装 PABL-FB 的槽位，或在当前槽位重新刷入 PABL-FB 后再使用其他功能。",
 
   "settings.appearanceTitle": "外观与语言",
 

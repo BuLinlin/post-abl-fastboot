@@ -31,6 +31,7 @@
 | `pabld init-baseline [--slot a\|b] [--stock-abl <p>] [--stock-xbl <p>] [--stock-boot <p>] [--stock-init-boot <p>] [--stock-recovery <p>] [--pinned-recovery <p>] [--stock-part <name> <p>] [--pinned-part <name> <p>] [--stock-is-native-noavb] [--no-capture] [--no-reload]` | 导入纯净原厂基线或第三方 `recovery` 等镜像（按分区尺寸补零对齐、执行脏基线拦截并默认热重载影子）。 |
 | `pabld restore-init-boot [--force] [--no-reload]` | 将活动槽物理 `init_boot` 拷贝至临时文件并调用 `ksud boot-restore` 无损导出原厂镜像至 `stock/slot_<active>/init_boot.img`。 |
 | `pabld verify-boot <path>` | 校验指定 `boot` 分区或镜像文件的 `TrailingBoot` 容器与哈希完整性。 |
+| `pabld check-pabl [--slot active\|a\|b\|any] [--boot-a <path>] [--boot-b <path>]` | 检测活动槽或指定槽位是否已安装 PABL-FB；已安装返回 `0`，仅非活动槽位检测到返回 `2`，双槽位均未安装返回 `3`。 |
 
 ## 分区迁移与 VBH 计算
 

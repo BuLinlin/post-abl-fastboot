@@ -674,6 +674,59 @@ int pabld_probe_slot_has_pabl(const char *override_path, const char *slot_sfx,
     return ok;
 }
 
+int pabld_cmd_check_pabl(int argc, char **argv)
+{
+    const char *slot_mode = "active";
+    const char *boot_a_ovr = NULL;
+    const char *boot_b_ovr = NULL;
+
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--slot") == 0 && i + 1 < argc) {
+            slot_mode = argv[++i];
+        } else if (strcmp(argv[i], "--boot-a") == 0 && i + 1 < argc) {
+            boot_a_ovr = argv[++i];
+        } else if (strcmp(argv[i], "--boot-b") == 0 && i + 1 < argc) {
+            boot_b_ovr = argv[++i];
+        } else {
+            fprintf(stderr, "Usage: %s check-pabl [--slot active|a|b|any] [--boot-a <path>] [--boot-b <path>]\n",
+                    argv[0]);
+            return 1;
+        }
+    }
+
+    int has_a = pabld_probe_slot_has_pabl(boot_a_ovr, "_a", NULL, NULL);
+    int has_b = pabld_probe_slot_has_pabl(boot_b_ovr, "_b", NULL, NULL);
+    int active = pabld_detect_active_slot();
+    const char *active_sfx = (active >= 0) ? pabld_slot_suffix(active) : "unknown";
+
+    if (strcmp(slot_mode, "active") == 0) {
+        int active_ok = (active == 0) ? has_a : ((active == 1) ? has_b : (has_a || has_b));
+        if (active_ok) {
+            printf("INSTALLED slot=%s (boot_a=%d boot_b=%d)\n", active_sfx, has_a, has_b);
+            return 0;
+        }
+        if (has_a || has_b) {
+            printf("NOT_INSTALLED_ACTIVE slot=%s (boot_a=%d boot_b=%d)\n", active_sfx, has_a, has_b);
+            return 2;
+        }
+        printf("NOT_INSTALLED slot=%s (boot_a=0 boot_b=0)\n", active_sfx);
+        return 3;
+    } else if (strcmp(slot_mode, "a") == 0 || strcmp(slot_mode, "_a") == 0) {
+        printf("%s slot=_a (boot_a=%d boot_b=%d)\n", has_a ? "INSTALLED" : "NOT_INSTALLED", has_a, has_b);
+        return has_a ? 0 : 3;
+    } else if (strcmp(slot_mode, "b") == 0 || strcmp(slot_mode, "_b") == 0) {
+        printf("%s slot=_b (boot_a=%d boot_b=%d)\n", has_b ? "INSTALLED" : "NOT_INSTALLED", has_a, has_b);
+        return has_b ? 0 : 3;
+    } else if (strcmp(slot_mode, "any") == 0) {
+        int any_ok = (has_a || has_b);
+        printf("%s slot=%s (boot_a=%d boot_b=%d)\n", any_ok ? "INSTALLED" : "NOT_INSTALLED", active_sfx, has_a, has_b);
+        return any_ok ? 0 : 3;
+    }
+
+    fprintf(stderr, "check-pabl: invalid --slot '%s' (expected active|a|b|any)\n", slot_mode);
+    return 1;
+}
+
 int pabld_read_pinned_pabl_hex(char out_hex[65])
 {
     out_hex[0] = '\0';
