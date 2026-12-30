@@ -281,11 +281,25 @@
 </div>
 <script>
 (function() {
+  var MIN_DISPLAY_MS = 750;
+  function bootNow() {
+    return (window.performance && typeof window.performance.now === "function")
+      ? window.performance.now()
+      : Date.now();
+  }
+  var bootStartAt = bootNow();
+  window.__pablBootSplashMinMs = MIN_DISPLAY_MS;
   window.__pablBootSplashDismissed = false;
   window.__pablBootFailsafeTimer = null;
-  window.__pablDismissBootSplash = function(immediate) {
+  var dismissTimer = null;
+
+  function finishDismiss(immediate) {
     if (window.__pablBootSplashDismissed) return;
     window.__pablBootSplashDismissed = true;
+    if (dismissTimer !== null) {
+      clearTimeout(dismissTimer);
+      dismissTimer = null;
+    }
     if (window.__pablBootFailsafeTimer !== null) {
       clearTimeout(window.__pablBootFailsafeTimer);
       window.__pablBootFailsafeTimer = null;
@@ -311,10 +325,32 @@
     } else {
       setTimeout(startFade, 16);
     }
+  }
+
+  window.__pablDismissBootSplash = function(immediate) {
+    if (window.__pablBootSplashDismissed) return;
+    if (immediate) {
+      finishDismiss(true);
+      return;
+    }
+    if (dismissTimer !== null) return;
+    var elapsed = bootNow() - bootStartAt;
+    var remaining = (elapsed >= 0 && elapsed < MIN_DISPLAY_MS)
+      ? Math.ceil(MIN_DISPLAY_MS - elapsed)
+      : 0;
+    if (remaining > 0) {
+      dismissTimer = setTimeout(function() {
+        dismissTimer = null;
+        finishDismiss(false);
+      }, remaining);
+    } else {
+      finishDismiss(false);
+    }
   };
+
   window.__pablBootFailsafeTimer = setTimeout(function() {
     if (!window.__pablBootSplashDismissed) {
-      window.__pablDismissBootSplash(false);
+      finishDismiss(false);
     }
   }, 4000);
 })();
