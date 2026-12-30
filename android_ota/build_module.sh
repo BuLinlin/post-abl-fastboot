@@ -1964,6 +1964,35 @@ for miuix_asset in ("miuix/miuix-ui.js", "miuix/miuix-ui.css"):
 assert "gConfig.ksud_restore_init_boot" in html, "Banner must be gated on gConfig.ksud_restore_init_boot"
 for pabl_gate_tok in ("pabl_missing_banner", "pabl-not-installed", "pabl-feature-box", "isPablNotInstalled", "renderPablAvailabilityUi"):
     assert pabl_gate_tok in html, f"Missing PABL-FB missing gate token '{pabl_gate_tok}' in index.html"
+for console_tab_tok in (
+    'id="console_tabs"',
+    'id="console_panel_home"',
+    'id="console_panel_update"',
+    'id="console_panel_settings"',
+    'id="console_panel_plugins"',
+    'id="console_panel_diag"',
+    'data-i18n="nav.home"',
+    'data-i18n="nav.update"',
+    'data-i18n="nav.settings"',
+    'data-i18n="nav.plugins"',
+    'data-i18n="nav.diag"',
+    "function setConsoleTab(",
+    "#console_root.pabl-not-installed #console_tabs",
+):
+    assert console_tab_tok in html, f"Missing Console tab token '{console_tab_tok}' in index.html"
+assert html.index('id="console_panel_home"') < html.index('id="btn_reload_info"') < html.index('id="console_panel_update"'), \
+    "Console Home tab must contain device/version status controls"
+assert html.index('id="console_panel_update"') < html.index('id="manifest_url"') < html.index('id="flash_pre"') < html.index('id="console_panel_settings"'), \
+    "Console Update tab must contain check-updates and update PABL-FB sections"
+assert html.index('id="console_panel_settings"') < html.index('id="cfg_boot_splash"') < html.index('id="btn_save_policy"') < html.index('id="vbh_card"') < html.index('id="console_panel_plugins"'), \
+    "Console Settings tab must contain boot prompt, OTA policy/import, and VBHash repair sections"
+assert html.index('id="console_panel_plugins"') < html.index('id="plugins_list"') < html.index('id="plugin_install_pre"') < html.index('id="console_panel_diag"'), \
+    "Console Plugins tab must contain plugin management and installer sections"
+assert html.index('id="console_panel_diag"') < html.index('id="status_pre"'), \
+    "Console Status tab must contain status diagnostics"
+m_vbh_jump = re.search(r"function\s+scrollToVbhCard\s*\([^)]*\)\s*\{([^}]*)", html)
+assert m_vbh_jump and 'setConsoleTab("settings"' in m_vbh_jump.group(1), \
+    "scrollToVbhCard() must switch Console to the settings tab before scrolling"
 m_rcs = re.search(r"function\s+renderConfigStatus\s*\([^)]*\)\s*\{([^}]*)", html)
 assert m_rcs and "renderKsuBanner()" in m_rcs.group(1), "renderKsuBanner() must be called inside renderConfigStatus()"
 assert 'LICENSE_NOTICE_LS_KEY = "pabl_ota_license_notice_ack_v1"' in html, "Missing LICENSE_NOTICE_LS_KEY in index.html"

@@ -121,7 +121,7 @@ bash android_ota/build_module.sh
 
 ## 自更新与双主题 WebUI（Miuix / Console）
 
-模块通过 `module.prop` 的 `updateJson` 对接多设备清单 `update.json`（`schemaVersion: 2`，支持 `devices` 与 `aliases`，由 `scripts/generate_update_json.py` 生成；`versionCode` 取自 `git rev-list --count HEAD`，版本名取自根目录 `VERSION`）。内置单页 WebUI 位于 `android_ota/module_template/webroot/`，启动早期通过固定 Console 风格的加载遮罩（`#pabl_boot_splash`，最短展示 0.75 秒以消除瞬时闪烁）覆盖偏好读取、语言包加载与目标主题挂载过程以避免 Miuix 主题闪现 Console 界面（含异常回退超时保护）；默认使用经典 Console（轻量等宽控制台布局），支持与 Miuix（基于 Vue 3 + `miuix-vue` 标准组件的五页底部导航布局，支持跟随系统/浅色/深色色彩模式）两种主题无缝互切并持久化至 `localStorage`（Miuix 主题在旧版 WebView 加载异常时自动回退至 Console）：
+模块通过 `module.prop` 的 `updateJson` 对接多设备清单 `update.json`（`schemaVersion: 2`，支持 `devices` 与 `aliases`，由 `scripts/generate_update_json.py` 生成；`versionCode` 取自 `git rev-list --count HEAD`，版本名取自根目录 `VERSION`）。内置单页 WebUI 位于 `android_ota/module_template/webroot/`，启动早期通过固定 Console 风格的加载遮罩（`#pabl_boot_splash`，最短展示 0.75 秒以消除瞬时闪烁）覆盖偏好读取、语言包加载与目标主题挂载过程以避免 Miuix 主题闪现 Console 界面（含异常回退超时保护）；默认使用经典 Console（轻量等宽五选项卡控制台布局，页签拆分与 Miuix 保持一致），支持与 Miuix（基于 Vue 3 + `miuix-vue` 标准组件的五页底部导航布局，支持跟随系统/浅色/深色色彩模式）两种主题无缝互切并持久化至 `localStorage`（Miuix 主题在旧版 WebView 加载异常时自动回退至 Console）：
 
 - 展示模块/固件版本、`Primary Boot OS` 与 `misc+0x2000` 更新提示；提供一键 `Reboot to PABL-FB`（写入 `misc+0x1000` 一次性标志并重启）。
 - 支持多语言切换（`i18n.js` 按需加载 `locales/en.js` 与 `locales/zh-CN.js`，支持跟随系统 `auto` 并与 `config.conf` 中的 `locale` 双向同步，启动时优先采用 `config.conf` 显式值），命令执行优先通过 `ksu.spawn()` 在后台异步运行（仅在旧版管理器缺失 `ksu.spawn` 时回退 `ksu.exec()`），避免阻塞 WebView UI 线程；启动与变更后刷新通过单次 `pabld webui-init --json`（含 `vbh` 与可选 `--include-status`）合并获取状态，连续切换多个插件启停开关时经防抖合并为单次 `pabld plugins batch --json`，守护进程侧同步支持 `RELOAD_ASYNC` 防抖合并与单连接 `BATCH` 协议。

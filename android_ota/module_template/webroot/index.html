@@ -186,6 +186,10 @@
   body.theme-console .hdr-text h1 { font-size: 16px; margin: 0; border: 0; padding: 0; }
   body.theme-console .hdr-text .tagline { font-size: 11px; color: #555; margin-top: 2px; }
   body.theme-console .hdr-lang { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 12px; }
+  body.theme-console .console-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; border-bottom: 2px solid #333; margin: 0 0 10px 0; padding: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  body.theme-console .console-tabs::-webkit-scrollbar { display: none; }
+  body.theme-console .console-tabpanel { display: none; }
+  body.theme-console .console-tabpanel.is-active { display: block; }
   body.theme-console .box { background: #fff; border: 1px solid #888; padding: 8px 10px; margin-bottom: 10px; }
   body.theme-console .box h2 { font-size: 14px; margin: 0 0 6px 0; background: #ddd; padding: 3px 6px; border: 1px solid #aaa; }
   body.theme-console table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
@@ -196,6 +200,10 @@
   body.theme-console button { font-family: monospace; font-size: 12px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; background: #e4e4e4; border: 1px solid #555; }
   body.theme-console button:active { background: #ccc; }
   body.theme-console button:disabled { opacity: 0.5; cursor: not-allowed; }
+  body.theme-console button.console-tab { flex: 1 0 auto; margin: 0; padding: 6px 8px; background: #dcdcdc; color: #222; border: 1px solid #888; border-bottom: 0; white-space: nowrap; text-align: center; }
+  body.theme-console button.console-tab:hover { background: #e8e8e8; color: #000; }
+  body.theme-console button.console-tab.is-active { background: #333; color: #fff; border-color: #333; font-weight: bold; }
+  body.theme-console button.console-tab.is-active:active { background: #222; color: #fff; }
   body.theme-console pre { background: #111; color: #0f0; padding: 8px; overflow-x: auto; font-size: 12px; margin: 6px 0 0 0; white-space: pre-wrap; word-break: break-all; }
   body.theme-console #plugin_install_pre { max-height: 280px; overflow-y: auto; }
   body.theme-console .ok { color: #070; font-weight: bold; }
@@ -238,6 +246,8 @@
   body.theme-console .banner-warn .banner-close { flex: 0 0 auto; margin: 0; }
   body.theme-console .banner-err { background: #fdecec; border: 1px solid #d93025; border-left: 4px solid #b00; color: #5f0c0c; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
   body.theme-console .banner-err .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  body.theme-console #console_root.pabl-not-installed #console_tabs,
+  body.theme-console #console_root.pabl-not-installed .console-tabpanel:not([data-tab-panel="home"]),
   body.theme-console #console_root.pabl-not-installed .pabl-feature-box,
   body.theme-console #console_root.pabl-not-installed .pabl-only-row,
   body.theme-console #console_root.pabl-not-installed #btn_reboot_pabl,
@@ -373,6 +383,17 @@
     <select id="lang_select" data-i18n-aria-label="header.langAria" aria-label="Select display language"></select>
   </div>
 </div>
+<div id="console_tabs" class="console-tabs" role="tablist" onkeydown="onConsoleTabKeydown(event)">
+  <button id="console_tab_home" class="console-tab is-active" type="button" role="tab" aria-selected="true" tabindex="0" aria-controls="console_panel_home" data-tab="home" onclick="setConsoleTab('home')" data-i18n="nav.home">Home</button>
+  <button id="console_tab_update" class="console-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="console_panel_update" data-tab="update" onclick="setConsoleTab('update')" data-i18n="nav.update">Update</button>
+  <button id="console_tab_settings" class="console-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="console_panel_settings" data-tab="settings" onclick="setConsoleTab('settings')" data-i18n="nav.settings">OTA</button>
+  <button id="console_tab_plugins" class="console-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="console_panel_plugins" data-tab="plugins" onclick="setConsoleTab('plugins')" data-i18n="nav.plugins">Plugins</button>
+  <button id="console_tab_diag" class="console-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="console_panel_diag" data-tab="diag" onclick="setConsoleTab('diag')" data-i18n="nav.diag">Status</button>
+</div>
+<div id="env_warn" class="box warn" style="display:none;"></div>
+<div id="msg_bar" class="box" style="display:none;"></div>
+
+<div id="console_panel_home" class="console-tabpanel is-active" role="tabpanel" aria-labelledby="console_tab_home" data-tab-panel="home">
 <div id="pabl_missing_banner" class="banner-err" style="display:none;">
   <div class="banner-body">
     <b id="pabl_missing_title" data-i18n="pablMissing.title">PABL-FB Not Installed</b>
@@ -391,8 +412,6 @@
   </div>
   <button class="banner-close" type="button" onclick="scrollToVbhCard()" data-i18n="vbh.bannerJumpBtn">Go to Repair</button>
 </div>
-<div id="env_warn" class="box warn" style="display:none;"></div>
-<div id="msg_bar" class="box" style="display:none;"></div>
 
 <div class="box">
   <h2 data-i18n="sec1.title">1. Device &amp; Version Status</h2>
@@ -417,7 +436,9 @@
     <span id="reboot_pabl_hint"></span>
   </div>
 </div>
+</div>
 
+<div id="console_panel_update" class="console-tabpanel" role="tabpanel" aria-labelledby="console_tab_update" data-tab-panel="update">
 <div class="box pabl-feature-box">
   <h2 data-i18n="sec2.title">2. Check Updates</h2>
   <div class="row">
@@ -461,6 +482,26 @@
     </div>
   </div>
   <pre id="flash_pre">(idle)</pre>
+</div>
+</div>
+
+<div id="console_panel_settings" class="console-tabpanel" role="tabpanel" aria-labelledby="console_tab_settings" data-tab-panel="settings">
+<div class="box pabl-feature-box">
+  <h2 data-i18n="splash.title">Boot Prompt (PABL-FB)</h2>
+  <div class="row">
+    <label for="cfg_boot_splash" data-i18n="splash.modeLabel">Boot Prompt Style</label>:
+    <select id="cfg_boot_splash">
+      <option value="0" data-i18n="splash.optExecuting">PABL-FB Executing (Banner)</option>
+      <option value="1" data-i18n="splash.optStateWarn">GREEN / ORANGE STATE (5s Blocking)</option>
+    </select>
+    <button id="btn_save_boot_splash" type="button" onclick="saveBootSplashMode()" data-i18n="splash.applyBtn">Apply Boot Prompt</button>
+  </div>
+  <div class="row warn" style="font-size:12px;margin-top:4px;" data-i18n="splash.warn5s">
+    Warning: ORANGE STATE series prompts (including the GREEN STATE tribute) will block the boot process for 5 seconds (press Power once to continue immediately). Locked or Spoof GREEN devices show GREEN STATE; unlocked ORANGE compat devices show ORANGE STATE.
+  </div>
+  <div id="cfg_boot_splash_unsupported" class="row err" style="display:none;font-size:12px;margin-top:4px;" data-i18n="splash.unsupportedPassthrough">
+    Unavailable on AVB2 Passthrough devices (only PABL-FB Executing banner is supported).
+  </div>
 </div>
 
 <div class="box pabl-feature-box">
@@ -529,24 +570,6 @@
   </div>
 
   <div class="row sub">
-    <b data-i18n="splash.title">Boot Prompt (PABL-FB)</b>
-    <div class="row" style="margin-top:4px;">
-      <label for="cfg_boot_splash" data-i18n="splash.modeLabel">Boot Prompt Style</label>:
-      <select id="cfg_boot_splash">
-        <option value="0" data-i18n="splash.optExecuting">PABL-FB Executing (Banner)</option>
-        <option value="1" data-i18n="splash.optStateWarn">GREEN / ORANGE STATE (5s Blocking)</option>
-      </select>
-      <button id="btn_save_boot_splash" type="button" onclick="saveBootSplashMode()" data-i18n="splash.applyBtn">Apply Boot Prompt</button>
-    </div>
-    <div class="row warn" style="font-size:12px;margin-top:4px;" data-i18n="splash.warn5s">
-      Warning: ORANGE STATE series prompts (including the GREEN STATE tribute) will block the boot process for 5 seconds (press Power once to continue immediately). Locked or Spoof GREEN devices show GREEN STATE; unlocked ORANGE compat devices show ORANGE STATE.
-    </div>
-    <div id="cfg_boot_splash_unsupported" class="row err" style="display:none;font-size:12px;margin-top:4px;" data-i18n="splash.unsupportedPassthrough">
-      Unavailable on AVB2 Passthrough devices (only PABL-FB Executing banner is supported).
-    </div>
-  </div>
-
-  <div class="row sub">
     <b data-i18n="sec4.importTitle">Import Backup / Recovery Images:</b>
     <div id="cfg_import_status" style="font-size:12px;margin:4px 0;">-</div>
     <div class="row">
@@ -596,7 +619,9 @@
     <button id="btn_vbh_refresh" type="button" onclick="loadVbhStatus(true)" data-i18n="vbh.refreshBtn">Re-check</button>
   </div>
 </div>
+</div>
 
+<div id="console_panel_plugins" class="console-tabpanel" role="tabpanel" aria-labelledby="console_tab_plugins" data-tab-panel="plugins">
 <div class="box pabl-feature-box">
   <h2 data-i18n="plugins.title">Plugins &amp; Event Hooks</h2>
   <div class="row" style="font-size:12px;color:#555;" data-i18n="plugins.desc">Manage built-in and custom event plugins installed in this module or user data directory.</div>
@@ -619,11 +644,14 @@
     <pre id="plugin_install_pre" data-i18n="plugins.installIdle">(select a plugin .zip to install)</pre>
   </div>
 </div>
+</div>
 
+<div id="console_panel_diag" class="console-tabpanel" role="tabpanel" aria-labelledby="console_tab_diag" data-tab-panel="diag">
 <div class="box pabl-feature-box">
   <h2 data-i18n="sec5.title">5. Status &amp; Diagnostics</h2>
   <button id="btn_refresh_status" onclick="refreshStatus()" data-i18n="sec5.refreshStatusBtn">Refresh Status</button>
   <pre id="status_pre">(click Refresh Status)</pre>
+</div>
 </div>
 
 <div class="footer-bar">
@@ -715,6 +743,8 @@ var LICENSE_NOTICE_LS_KEY = "pabl_ota_license_notice_ack_v1";
 var LICENSE_NOTICE_DELAY_SEC = 10;
 var UI_THEME_LS_KEY = "pabl_webui_theme";
 var UI_COLOR_MODE_LS_KEY = "pabl_webui_color_mode";
+var CONSOLE_TABS = ["home", "update", "settings", "plugins", "diag"];
+var gConsoleTab = "home";
 var gUiTheme = "console";
 var gUiColorMode = "system";
 var gMiuixMounted = false;
@@ -1116,9 +1146,50 @@ function renderPablAvailabilityUi() {
     }
   }
   if (missing) {
+    setConsoleTab("home", { scrollTop: false });
     if (gBrowser.open) closeFileBrowser(false);
     if (gPluginModal.open) closePluginModal();
   }
+}
+
+function setConsoleTab(tabKey, opts) {
+  var target = (CONSOLE_TABS.indexOf(tabKey) !== -1) ? tabKey : "home";
+  if (isPablNotInstalled(gState) && target !== "home") {
+    target = "home";
+  }
+  gConsoleTab = target;
+  var tabs = document.querySelectorAll("#console_tabs .console-tab");
+  for (var i = 0; i < tabs.length; i++) {
+    var active = tabs[i].getAttribute("data-tab") === target;
+    tabs[i].classList.toggle("is-active", active);
+    tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+    tabs[i].setAttribute("tabindex", active ? "0" : "-1");
+  }
+  var panels = document.querySelectorAll("#console_root .console-tabpanel");
+  for (var j = 0; j < panels.length; j++) {
+    var panelActive = panels[j].getAttribute("data-tab-panel") === target;
+    panels[j].classList.toggle("is-active", panelActive);
+  }
+  if (!opts || opts.scrollTop !== false) {
+    try { window.scrollTo(0, 0); } catch (_) {}
+  }
+}
+
+function onConsoleTabKeydown(ev) {
+  if (!ev || isPablNotInstalled(gState)) return;
+  var idx = CONSOLE_TABS.indexOf(gConsoleTab);
+  if (idx === -1) idx = 0;
+  var nextIdx = -1;
+  if (ev.key === "ArrowRight") nextIdx = (idx + 1) % CONSOLE_TABS.length;
+  else if (ev.key === "ArrowLeft") nextIdx = (idx - 1 + CONSOLE_TABS.length) % CONSOLE_TABS.length;
+  else if (ev.key === "Home") nextIdx = 0;
+  else if (ev.key === "End") nextIdx = CONSOLE_TABS.length - 1;
+  if (nextIdx === -1) return;
+  ev.preventDefault();
+  var nextKey = CONSOLE_TABS[nextIdx];
+  setConsoleTab(nextKey);
+  var btn = document.getElementById("console_tab_" + nextKey);
+  if (btn && typeof btn.focus === "function") btn.focus();
 }
 
 function updateRebootButton() {
@@ -2865,6 +2936,8 @@ function loadState() {
 }
 
 function scrollToVbhCard() {
+  if (isPablNotInstalled(gState)) return;
+  setConsoleTab("settings", { scrollTop: false });
   var el = document.getElementById("vbh_card");
   if (el && typeof el.scrollIntoView === "function") {
     el.scrollIntoView({ behavior: "smooth", block: "start" });
