@@ -17,6 +17,7 @@
 #include <string.h>
 #include <strings.h>
 #include <sched.h>
+#include <signal.h>
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/stat.h>
@@ -1007,12 +1008,40 @@ int pabld_cmd_flash_ak3(int argc, char **argv)
     }
     ak3_logf(lf, "INFO", "flashed %s stored=%llu sha256=%s warn_no_avb=%d warn_pk=%d",
              boot_dev, (unsigned long long)stored_size, shex, warn_no_avb, warn_pk);
+    ak3_logf(lf, "INFO", "flash-ak3 done");
 
+    /* The physical flash is already committed and read-back verified; post-flash
+     * housekeeping must never turn a successful flash into a reported failure. */
     if (!no_vbh_sync) {
-        char *sargv[] = { argv[0], (char *)"sync-vbh", (char *)"--slot", (char *)"active", NULL };
-        int src = pabld_cmd_sync_vbh(5, sargv);
-        if (src != 0) {
-            ak3_logf(lf, "WARN", "post-flash sync-vbh failed (rc=%d)", src);
+        pid_t sp = fork();
+        if (sp == 0) {
+            char *sargv[] = { argv[0], (char *)"sync-vbh", (char *)"--slot", (char *)"active", NULL };
+            int src = pabld_cmd_sync_vbh(5, sargv);
+            _exit(src == 0 ? 0 : 1);
+        } else if (sp > 0) {
+            int sst = 0;
+            int waited_ms = 0;
+            int finished = 0;
+            for (;;) {
+                pid_t w = waitpid(sp, &sst, WNOHANG);
+                if (w == sp) {
+                    finished = 1;
+                    break;
+                }
+                if (w < 0) break;
+                if (waited_ms >= 30000) {
+                    kill(sp, SIGKILL);
+                    (void)waitpid(sp, &sst, 0);
+                    break;
+                }
+                usleep(100000);
+                waited_ms += 100;
+            }
+            if (!finished || !WIFEXITED(sst) || WEXITSTATUS(sst) != 0) {
+                ak3_logf(lf, "WARN", "post-flash sync-vbh did not complete cleanly (status=0x%x)", sst);
+            }
+        } else {
+            ak3_logf(lf, "WARN", "post-flash sync-vbh fork failed: %s", strerror(errno));
         }
     }
     pabld_update_module_prop_description(NULL);
@@ -1020,7 +1049,6 @@ int pabld_cmd_flash_ak3(int argc, char **argv)
     if (!keep_work) {
         (void)ak3_rm_rf(PABL_AK3_WORK_DIR);
     }
-    ak3_logf(lf, "INFO", "flash-ak3 done");
     if (lf) fclose(lf);
     return 0;
 }
