@@ -44,13 +44,17 @@ const remoteInfo = computed(() => {
   };
 });
 
+const showOnlineFlash = computed(() => !!props.snap.onlinePablAvailable);
+const showLocalFlash = computed(() => !!props.snap.localPablSelected);
+const showFlashOptions = computed(() => showOnlineFlash.value || showLocalFlash.value);
+const showFlashLog = computed(
+  () => showFlashOptions.value || !!props.snap.flashing || !!props.snap.logs.flashDirty
+);
+
 const onlineState = computed(() => {
   const s = props.snap;
-  if (s.remoteData && s.remoteData.deviceMismatch) {
-    return { disabled: true, cls: "err", hint: t("sec3.onlineHintDeviceMismatch") };
-  }
-  if (!s.remotePabl || !s.remotePabl.imgUrl) {
-    return { disabled: true, cls: "warn", hint: t("sec3.onlineHintNeedCheck") };
+  if (!showOnlineFlash.value || !s.remotePabl) {
+    return { disabled: true, cls: "", hint: "" };
   }
   if (!/^[0-9a-fA-F]{64}$/.test(s.remotePabl.sha256 || "")) {
     return { disabled: true, cls: "err", hint: t("sec3.onlineHintNoSha") };
@@ -145,28 +149,30 @@ function toneClass(cls) {
     <MiuixSmallTitle class="pabl-small-title" :text="cleanTitle(t('sec3.title'))" />
     <MiuixCard class="pabl-card-gap">
       <div class="pabl-card-pad" style="display:flex;flex-direction:column;gap:14px;">
-        <MiuixText type="body2" color="var(--m-color-on-surface-variant-summary)">
-          {{ t("sec3.targetPolicy", { targets: snap.targetSlots }) }}
-        </MiuixText>
+        <template v-if="showFlashOptions">
+          <MiuixText type="body2" color="var(--m-color-on-surface-variant-summary)">
+            {{ t("sec3.targetPolicy", { targets: snap.targetSlots }) }}
+          </MiuixText>
+          <MiuixDivider />
+        </template>
 
-        <MiuixDivider />
-
-        <div style="display:flex;flex-direction:column;gap:8px;">
-          <MiuixText type="headline2" weight="semibold">{{ t("sec3.onlineTitle") }}</MiuixText>
-          <MiuixButton
-            type="primary"
-            class="pabl-btn-full"
-            :disabled="onlineState.disabled"
-            @click="bridge.flashOnlinePabl()"
-          >
-            {{ t("sec3.flashOnlineBtn") }}
-          </MiuixButton>
-          <div :class="['pabl-picker-status', toneClass(onlineState.cls)]">
-            {{ onlineState.hint }}
+        <template v-if="showOnlineFlash">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <MiuixText type="headline2" weight="semibold">{{ t("sec3.onlineTitle") }}</MiuixText>
+            <MiuixButton
+              type="primary"
+              class="pabl-btn-full"
+              :disabled="onlineState.disabled"
+              @click="bridge.flashOnlinePabl()"
+            >
+              {{ t("sec3.flashOnlineBtn") }}
+            </MiuixButton>
+            <div :class="['pabl-picker-status', toneClass(onlineState.cls)]">
+              {{ onlineState.hint }}
+            </div>
           </div>
-        </div>
-
-        <MiuixDivider />
+          <MiuixDivider />
+        </template>
 
         <div class="pabl-picker-stack">
           <MiuixText type="headline2" weight="semibold">{{ t("sec3.localUnifiedTitle") }}</MiuixText>
@@ -188,6 +194,7 @@ function toneClass(cls) {
             {{ pablPickerStatus.text }}
           </div>
           <MiuixButton
+            v-if="showLocalFlash"
             type="primary"
             class="pabl-btn-full"
             :disabled="flashLock"
@@ -197,7 +204,7 @@ function toneClass(cls) {
           </MiuixButton>
         </div>
 
-        <pre class="pabl-pre">{{ snap.logs.flash || t("sec3.flashIdle") }}</pre>
+        <pre v-if="showFlashLog" class="pabl-pre">{{ snap.logs.flash || t("sec3.flashIdle") }}</pre>
       </div>
     </MiuixCard>
   </div>

@@ -102,8 +102,6 @@ window.PablI18n.register("zh-CN", {
   "sec3.targetPolicy": "目标槽位：{targets}。会自动更新所有已安装 PABL-FB 的槽位，同时保留系统内核并同步更新备份。",
   "sec3.onlineTitle": "在线更新：",
   "sec3.flashOnlineBtn": "在线下载并更新 PABL-FB",
-  "sec3.onlineHintNeedCheck": "请先检查更新",
-  "sec3.onlineHintDeviceMismatch": "未找到适配当前设备的更新（已禁用在线更新）",
   "sec3.onlineHintNoSha": "更新信息缺少有效校验值（已禁用在线更新）",
   "sec3.onlineHintReady": "可更新：{version}（#{code}）",
   "sec3.localUnifiedTitle": "本地镜像：",

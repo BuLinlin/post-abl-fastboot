@@ -2002,8 +2002,28 @@ m_rdu = re.search(r"function\s+renderDynamicUi\s*\([^)]*\)\s*\{([^}]*)", html)
 assert m_rdu and "renderLicenseNoticeModal()" in m_rdu.group(1) and "renderPablAvailabilityUi()" in m_rdu.group(1), "renderLicenseNoticeModal() & renderPablAvailabilityUi() must be called inside renderDynamicUi()"
 app_vue_txt = open(os.path.join(webui_src_dir, "App.vue"), encoding="utf-8").read()
 home_vue_txt = open(os.path.join(webui_src_dir, "components", "HomePage.vue"), encoding="utf-8").read()
+update_vue_txt = open(os.path.join(webui_src_dir, "components", "UpdatePage.vue"), encoding="utf-8").read()
 miuix_css_txt = open(os.path.join(webui_src_dir, "styles.css"), encoding="utf-8").read()
 assert "pablNotInstalled" in app_vue_txt and "pablNotInstalled" in home_vue_txt and "pablMissing.title" in home_vue_txt, "Miuix WebUI must alert and hide tabs when PABL-FB is not installed"
+for flash_gate_tok in (
+    "function hasOnlinePablUpdate(",
+    "function hasLocalPablSelected(",
+    "function updateFlashOptionsUi(",
+    'id="online_flash_section"',
+    'id="local_flash_action_row"',
+    "onlinePablAvailable: hasOnlinePablUpdate()",
+    "localPablSelected: hasLocalPablSelected()",
+):
+    assert flash_gate_tok in html, f"Missing flash-options visibility gate token '{flash_gate_tok}' in index.html"
+for vue_flash_tok in (
+    "onlinePablAvailable",
+    "localPablSelected",
+    "v-if=\"showFlashOptions\"",
+    "v-if=\"showOnlineFlash\"",
+    "v-if=\"showLocalFlash\"",
+    "v-if=\"showFlashLog\"",
+):
+    assert vue_flash_tok in update_vue_txt, f"Missing flash-options visibility gate token '{vue_flash_tok}' in UpdatePage.vue"
 m_body_miuix_css = re.search(r"body\.theme-miuix\s*\{([^}]*)\}", miuix_css_txt)
 assert m_body_miuix_css and "--m-snackbar-inset-bottom" in m_body_miuix_css.group(1) and "safe-area-inset-bottom" in m_body_miuix_css.group(1), \
     "Miuix styles.css must define --m-snackbar-inset-bottom on body.theme-miuix (for body-teleported MiuixSnackbarHost)"

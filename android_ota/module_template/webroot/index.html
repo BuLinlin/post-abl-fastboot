@@ -460,15 +460,15 @@
 
 <div class="box pabl-feature-box">
   <h2 data-i18n="sec3.title">3. Update PABL-FB</h2>
-  <div class="row" id="target_policy_row">
+  <div class="row" id="target_policy_row" style="display:none;">
     Target slots: <span id="f_targets">-</span>. Updates all slots with PABL-FB while keeping your system kernel and backup intact.
   </div>
-  <div class="row sub">
+  <div class="row sub" id="online_flash_section" style="display:none;">
     <b data-i18n="sec3.onlineTitle">Online Update:</b><br>
     <button id="btn_flash_online" onclick="flashOnlinePabl()" disabled data-i18n="sec3.flashOnlineBtn">Download &amp; Update PABL-FB</button>
-    <span id="online_flash_hint" class="warn" data-i18n="sec3.onlineHintNeedCheck">Check updates first</span>
+    <span id="online_flash_hint"></span>
   </div>
-  <div class="row sub">
+  <div class="row" id="local_flash_section">
     <b data-i18n="sec3.localUnifiedTitle">Local Image:</b>
     <div class="file-picker-row">
       <input id="pabl_local_file" type="file" accept=".img,application/octet-stream" style="display:none;" onchange="onUnifiedFileInputChange('pabl', this)">
@@ -477,11 +477,11 @@
       <input id="pabl_local_path" type="text" placeholder="/sdcard/Download/pabl_fb_v4.img" data-i18n-placeholder="sec3.localPathPlaceholder" oninput="onUnifiedPathInput('pabl', this.value)">
     </div>
     <div id="pabl_file_status" class="file-status"></div>
-    <div class="row">
-      <button id="btn_flash_local" onclick="flashLocalUnified()" data-i18n="sec3.flashLocalBtn">Flash Local Image</button>
+    <div class="row" id="local_flash_action_row" style="display:none;">
+      <button id="btn_flash_local" onclick="flashLocalUnified()" disabled data-i18n="sec3.flashLocalBtn">Flash Local Image</button>
     </div>
   </div>
-  <pre id="flash_pre">(idle)</pre>
+  <pre id="flash_pre" style="display:none;">(idle)</pre>
 </div>
 </div>
 
@@ -1066,6 +1066,7 @@ function appendFlashLog(line) {
     pre.textContent = "";
     gFlashLogDirty = true;
   }
+  pre.style.display = "";
   pre.textContent += line + "\n";
   emitPablSnapshot();
 }
@@ -1094,8 +1095,7 @@ function setFlashBusy(busy) {
   var lock = busy || gRebooting;
   document.getElementById("btn_browse_pabl").disabled = lock;
   document.getElementById("btn_pick_pabl").disabled = lock;
-  document.getElementById("btn_flash_local").disabled = lock;
-  updateOnlineFlashButton();
+  updateFlashOptionsUi();
   updateRebootButton();
 }
 
@@ -1281,19 +1281,54 @@ function resolveRemotePabl(data, st) {
   return { entry: null, matchedKey: "", mismatch: true };
 }
 
-function updateOnlineFlashButton() {
+function hasOnlinePablUpdate() {
+  if (!gRemoteData || gRemoteData.deviceMismatch) return false;
+  if (!gRemotePabl || !gRemotePabl.imgUrl) return false;
+  var localPabl = gState ? Number(gState.running_pabl_code || 0) : 0;
+  var remoteCode = Number(gRemoteData.rPablCode || gRemotePabl.versionCode || 0);
+  return remoteCode > localPabl;
+}
+
+function hasLocalPablSelected() {
+  var p = gPickers.pabl;
+  if (!p) return false;
+  if (p.mode === "local") return !!(p.localPath && p.localPath.trim());
+  if (p.mode === "stream") return !!p.file;
+  return false;
+}
+
+function updateFlashOptionsUi() {
+  var showOnline = hasOnlinePablUpdate();
+  var showLocal = hasLocalPablSelected();
+  var showAny = showOnline || showLocal;
+  var showLog = showAny || gFlashing || gFlashLogDirty;
+  var lock = gFlashing || gRebooting;
+
+  var targetRow = document.getElementById("target_policy_row");
+  if (targetRow) targetRow.style.display = showAny ? "" : "none";
+
+  var onlineSec = document.getElementById("online_flash_section");
+  if (onlineSec) onlineSec.style.display = showOnline ? "" : "none";
+
+  var localSec = document.getElementById("local_flash_section");
+  if (localSec) localSec.classList.toggle("sub", showAny);
+
+  var localActionRow = document.getElementById("local_flash_action_row");
+  if (localActionRow) localActionRow.style.display = showLocal ? "" : "none";
+
+  var localBtn = document.getElementById("btn_flash_local");
+  if (localBtn) localBtn.disabled = !showLocal || lock;
+
+  var flashPre = document.getElementById("flash_pre");
+  if (flashPre) flashPre.style.display = showLog ? "" : "none";
+
   var btn = document.getElementById("btn_flash_online");
   var hint = document.getElementById("online_flash_hint");
-  if (gRemoteData && gRemoteData.deviceMismatch) {
+  if (!btn || !hint) return;
+  if (!showOnline) {
     btn.disabled = true;
-    hint.className = "err";
-    hint.textContent = t("sec3.onlineHintDeviceMismatch");
-    return;
-  }
-  if (!gRemotePabl || !gRemotePabl.imgUrl) {
-    btn.disabled = true;
-    hint.className = "warn";
-    hint.textContent = t("sec3.onlineHintNeedCheck");
+    hint.className = "";
+    hint.textContent = "";
     return;
   }
   if (!/^[0-9a-fA-F]{64}$/.test(gRemotePabl.sha256 || "")) {
@@ -1302,7 +1337,7 @@ function updateOnlineFlashButton() {
     hint.textContent = t("sec3.onlineHintNoSha");
     return;
   }
-  btn.disabled = gFlashing || gRebooting;
+  btn.disabled = lock;
   hint.className = "ok";
   hint.textContent = t("sec3.onlineHintReady", {
     version: gRemotePabl.version,
@@ -1661,6 +1696,9 @@ function renderPickerStatus(key) {
       el.textContent = t("ui.fileNone");
     }
   }
+  if (key === "pabl") {
+    updateFlashOptionsUi();
+  }
   emitPablSnapshot();
 }
 
@@ -1880,7 +1918,7 @@ function renderDynamicUi() {
   renderState();
   renderConfigStatus();
   renderRemoteUpdates();
-  updateOnlineFlashButton();
+  updateFlashOptionsUi();
   setInitLoadingUi(gInitLoading);
   setStatusLoadingUi(gStatusLoading);
   renderPickerStatus("pabl");
@@ -2912,6 +2950,7 @@ function applyLoadedState(st) {
   gState = st;
   renderState();
   renderRemoteUpdates();
+  updateFlashOptionsUi();
   var urlEl = document.getElementById("manifest_url");
   if (urlEl && !urlEl.value) {
     urlEl.value = st.manifest_url || st.module_update_json || "";
@@ -3383,7 +3422,7 @@ async function checkUpdates() {
       imgUrl: resolved.mismatch ? "" : String(pf.imgUrl || "").trim(),
       changelog: resolved.mismatch ? "" : String(pf.changelog || "").trim()
     };
-    updateOnlineFlashButton();
+    updateFlashOptionsUi();
     renderRemoteUpdates();
 
     var localMod = gState ? Number(gState.module_version_code || 0) : 0;
@@ -3577,6 +3616,7 @@ async function stageAndFlashBytes(bytes, expectedSha256) {
 }
 
 async function flashOnlinePabl() {
+  if (gFlashing || gRebooting) return;
   if (!gRemotePabl || !gRemotePabl.imgUrl) {
     setMsgKey("msg.noRemotePabl", null, "err");
     return;
@@ -4001,6 +4041,8 @@ function getPablSnapshot() {
     vbhDiag: formatVbhDiagnosis(gVbh),
     remotePabl: gRemotePabl,
     remoteData: gRemoteData,
+    onlinePablAvailable: hasOnlinePablUpdate(),
+    localPablSelected: hasLocalPablSelected(),
     manifestUrl: getElVal("manifest_url", ""),
     policyForm: {
       pinAbl: getElChecked("cfg_pin_abl"),

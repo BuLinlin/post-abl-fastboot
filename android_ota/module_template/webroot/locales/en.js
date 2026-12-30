@@ -102,8 +102,6 @@ window.PablI18n.register("en", {
   "sec3.targetPolicy": "Target slots: {targets}. Updates all slots with PABL-FB while keeping your system kernel and backup intact.",
   "sec3.onlineTitle": "Online Update:",
   "sec3.flashOnlineBtn": "Download & Update PABL-FB",
-  "sec3.onlineHintNeedCheck": "Check updates first",
-  "sec3.onlineHintDeviceMismatch": "No matching update found for this device (online update disabled)",
   "sec3.onlineHintNoSha": "Missing valid checksum in update info (online update disabled)",
   "sec3.onlineHintReady": "Ready: {version} (#{code})",
   "sec3.localUnifiedTitle": "Local Image:",
