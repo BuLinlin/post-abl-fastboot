@@ -570,11 +570,15 @@ body.theme-miuix .m-bottom-sheet__title {
 }
 
 .pabl-iframe {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 66vh;
   border: 0;
   border-radius: 14px;
   background: var(--m-color-surface);
+  box-sizing: border-box;
 }
 
 .pabl-license-wrap {

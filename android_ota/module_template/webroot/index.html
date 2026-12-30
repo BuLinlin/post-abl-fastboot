@@ -179,58 +179,74 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  body.theme-console { font-family: monospace; font-size: 13px; background: #efefef; color: #111; margin: 10px; }
-  body.theme-console .hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 2px solid #333; padding-bottom: 6px; margin: 0 0 8px 0; }
+  html { max-width: 100%; overflow-x: clip; }
+  body.theme-console { font-family: monospace; font-size: 13px; background: #efefef; color: #111; margin: 0; padding: 10px; width: 100%; max-width: 100%; box-sizing: border-box; overflow-x: hidden; overflow-x: clip; }
+  body.theme-console #console_root { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow-x: hidden; overflow-x: clip; }
+  body.theme-console .hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border-bottom: 2px solid #333; padding-bottom: 6px; margin: 0 0 8px 0; max-width: 100%; min-width: 0; box-sizing: border-box; }
   body.theme-console .hdr img.logo { width: 56px; height: 56px; flex: 0 0 auto; border: 1px solid #333; display: block; image-rendering: pixelated; }
-  body.theme-console .hdr-text { min-width: 0; flex: 1 1 200px; }
+  body.theme-console .hdr-text { min-width: 0; flex: 1 1 200px; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .hdr-text h1 { font-size: 16px; margin: 0; border: 0; padding: 0; }
   body.theme-console .hdr-text .tagline { font-size: 11px; color: #555; margin-top: 2px; }
-  body.theme-console .hdr-lang { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 12px; }
-  body.theme-console .console-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; border-bottom: 2px solid #333; margin: 0 0 10px 0; padding: 0; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  body.theme-console .hdr-lang { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 1 auto; min-width: 0; max-width: 100%; font-size: 12px; }
+  body.theme-console .console-tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 3px; border-bottom: 2px solid #333; margin: 0 0 10px 0; padding: 0; max-width: 100%; box-sizing: border-box; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   body.theme-console .console-tabs::-webkit-scrollbar { display: none; }
-  body.theme-console .console-tabpanel { display: none; }
+  body.theme-console .console-tabpanel { display: none; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
   body.theme-console .console-tabpanel.is-active { display: block; }
-  body.theme-console .box { background: #fff; border: 1px solid #888; padding: 8px 10px; margin-bottom: 10px; }
-  body.theme-console .box h2 { font-size: 14px; margin: 0 0 6px 0; background: #ddd; padding: 3px 6px; border: 1px solid #aaa; }
-  body.theme-console table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-  body.theme-console th, body.theme-console td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; word-break: break-all; }
+  body.theme-console .box { background: #fff; border: 1px solid #888; padding: 8px 10px; margin-bottom: 10px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .box h2 { font-size: 14px; margin: 0 0 6px 0; background: #ddd; padding: 3px 6px; border: 1px solid #aaa; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; box-sizing: border-box; }
+  body.theme-console table { width: 100%; max-width: 100%; border-collapse: collapse; margin-bottom: 6px; table-layout: fixed; box-sizing: border-box; }
+  body.theme-console th, body.theme-console td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; word-break: break-all; overflow-wrap: anywhere; box-sizing: border-box; }
   body.theme-console th { width: 34%; background: #f7f7f7; }
-  body.theme-console input[type=text], body.theme-console input[type=number], body.theme-console input[type=file] { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #777; box-sizing: border-box; max-width: 100%; }
-  body.theme-console select { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #555; background: #e4e4e4; color: #111; }
-  body.theme-console button { font-family: monospace; font-size: 12px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; background: #e4e4e4; border: 1px solid #555; }
+  body.theme-console #cfg_pinned_tbl th { width: auto; }
+  body.theme-console input[type=text], body.theme-console input[type=number], body.theme-console input[type=file] { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #777; box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body.theme-console select { font-family: monospace; font-size: 12px; padding: 3px 5px; border: 1px solid #555; background: #e4e4e4; color: #111; box-sizing: border-box; max-width: 100%; min-width: 0; }
+  body.theme-console button { font-family: monospace; font-size: 12px; padding: 4px 8px; margin: 2px 4px 2px 0; cursor: pointer; background: #e4e4e4; border: 1px solid #555; max-width: 100%; box-sizing: border-box; }
   body.theme-console button:active { background: #ccc; }
   body.theme-console button:disabled { opacity: 0.5; cursor: not-allowed; }
   body.theme-console button.console-tab { flex: 1 0 auto; margin: 0; padding: 6px 8px; background: #dcdcdc; color: #222; border: 1px solid #888; border-bottom: 0; white-space: nowrap; text-align: center; }
   body.theme-console button.console-tab:hover { background: #e8e8e8; color: #000; }
   body.theme-console button.console-tab.is-active { background: #333; color: #fff; border-color: #333; font-weight: bold; }
   body.theme-console button.console-tab.is-active:active { background: #222; color: #fff; }
-  body.theme-console pre { background: #111; color: #0f0; padding: 8px; overflow-x: auto; font-size: 12px; margin: 6px 0 0 0; white-space: pre-wrap; word-break: break-all; }
+  body.theme-console pre { background: #111; color: #0f0; padding: 8px; overflow-x: auto; font-size: 12px; margin: 6px 0 0 0; white-space: pre-wrap; word-break: break-all; max-width: 100%; box-sizing: border-box; }
   body.theme-console #plugin_install_pre { max-height: 280px; overflow-y: auto; }
+  body.theme-console #plugins_list { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  body.theme-console .plugin-card { border: 1px solid #ddd; border-radius: 6px; padding: 8px; margin: 6px 0; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .plugin-card-hdr { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; max-width: 100%; }
+  body.theme-console .plugin-card-title { flex: 1 1 160px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .plugin-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
+  body.theme-console .plugin-card-actions button { margin: 0; }
+  body.theme-console .plugin-card-meta { font-size: 12px; margin-top: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .ok { color: #070; font-weight: bold; }
   body.theme-console .warn { color: #b50; font-weight: bold; }
   body.theme-console .err { color: #b00; font-weight: bold; }
-  body.theme-console .row { margin: 5px 0; }
+  body.theme-console .row { margin: 5px 0; max-width: 100%; min-width: 0; box-sizing: border-box; }
   body.theme-console .sub { border-top: 1px dashed #ccc; padding-top: 6px; margin-top: 6px; }
-  body.theme-console .file-picker-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
-  body.theme-console .file-picker-row input[type=text] { flex: 1 1 220px; min-width: 0; }
-  body.theme-console .file-status { font-size: 11px; margin-top: 4px; color: #555; word-break: break-all; }
-  body.theme-console .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 10px; box-sizing: border-box; }
+  body.theme-console .file-picker-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; max-width: 100%; min-width: 0; }
+  body.theme-console .file-picker-row input[type=text] { flex: 1 1 180px; min-width: 0; max-width: 100%; }
+  body.theme-console .file-status { font-size: 11px; margin-top: 4px; color: #555; word-break: break-all; overflow-wrap: anywhere; }
+  body.theme-console .modal-backdrop { position: fixed; inset: 0; width: 100%; max-width: 100%; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 9999; padding: 10px; box-sizing: border-box; overflow: hidden; }
+  body.theme-console .modal-box { background: #fff; border: 2px solid #333; width: 100%; max-width: 680px; max-width: min(680px, 100%); min-width: 0; max-height: 86vh; display: flex; flex-direction: column; padding: 8px 10px; box-sizing: border-box; overflow: hidden; }
   body.theme-console .plugin-backdrop { z-index: 9950; }
-  body.theme-console .plugin-modal-box { max-width: 760px; max-height: 90vh; }
-  body.theme-console .plugin-iframe { width: 100%; height: 70vh; border: 1px solid #bbb; background: #fff; }
-  body.theme-console .plugin-field { border-bottom: 1px dashed #ddd; padding: 6px 0; }
+  body.theme-console .plugin-modal-box { max-width: 760px; max-width: min(760px, 100%); max-height: 90vh; }
+  body.theme-console #plugin_modal_form_wrap { overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+  body.theme-console #plugin_modal_fields { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
+  body.theme-console #plugin_modal_web_wrap { flex: 1 1 auto; min-height: 0; min-width: 0; width: 100%; max-width: 100%; overflow: hidden; box-sizing: border-box; }
+  body.theme-console .plugin-iframe { display: block; width: 100%; max-width: 100%; min-width: 0; height: 70vh; border: 1px solid #bbb; background: #fff; box-sizing: border-box; }
+  body.theme-console .plugin-field { border-bottom: 1px dashed #ddd; padding: 6px 0; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .plugin-field:last-child { border-bottom: 0; }
-  body.theme-console .plugin-field label { display: block; font-weight: bold; margin-bottom: 3px; }
-  body.theme-console .plugin-field-desc { font-size: 11px; color: #555; margin-bottom: 4px; }
-  body.theme-console .modal-box { background: #fff; border: 2px solid #333; width: 100%; max-width: 680px; max-height: 86vh; display: flex; flex-direction: column; padding: 8px 10px; box-sizing: border-box; }
-  body.theme-console .modal-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #ddd; border: 1px solid #aaa; padding: 4px 6px; margin-bottom: 6px; }
-  body.theme-console .modal-hdr b { font-size: 13px; }
+  body.theme-console .plugin-field label { display: block; font-weight: bold; margin-bottom: 3px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .plugin-field-desc { font-size: 11px; color: #555; margin-bottom: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .plugin-field select { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  body.theme-console .modal-hdr { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; background: #ddd; border: 1px solid #aaa; padding: 4px 6px; margin-bottom: 6px; min-width: 0; max-width: 100%; box-sizing: border-box; }
+  body.theme-console .modal-hdr b { font-size: 13px; flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .modal-hdr > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 100%; }
   body.theme-console .modal-hdr button { margin: 0; }
-  body.theme-console .modal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; }
+  body.theme-console .modal-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-bottom: 6px; max-width: 100%; min-width: 0; }
   body.theme-console .modal-bar button { margin: 0; }
-  body.theme-console .modal-path { background: #f5f5f5; border: 1px solid #ccc; padding: 3px 6px; font-size: 12px; word-break: break-all; margin-bottom: 4px; }
-  body.theme-console .modal-meta { font-size: 11px; color: #555; margin-bottom: 6px; }
-  body.theme-console .modal-list { border: 1px solid #bbb; overflow-y: auto; flex: 1 1 auto; min-height: 180px; background: #fafafa; }
+  body.theme-console .modal-path { background: #f5f5f5; border: 1px solid #ccc; padding: 3px 6px; font-size: 12px; word-break: break-all; overflow-wrap: anywhere; margin-bottom: 4px; max-width: 100%; box-sizing: border-box; }
+  body.theme-console .modal-meta { font-size: 11px; color: #555; margin-bottom: 6px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+  body.theme-console .modal-list { border: 1px solid #bbb; overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 180px; min-width: 0; max-width: 100%; background: #fafafa; box-sizing: border-box; }
   body.theme-console .modal-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-bottom: 1px solid #e5e5e5; cursor: pointer; font-size: 12px; word-break: break-all; }
   body.theme-console .modal-item:last-child { border-bottom: 0; }
   body.theme-console .modal-item:hover, body.theme-console .modal-item:active { background: #e8f1ff; }
@@ -238,14 +254,14 @@
   body.theme-console .modal-item-dir { font-weight: bold; color: #0b4a8b; }
   body.theme-console .modal-item-info { flex: 0 0 auto; color: #666; font-size: 11px; white-space: nowrap; }
   body.theme-console .modal-empty { padding: 14px 8px; text-align: center; color: #666; font-size: 12px; }
-  body.theme-console .banner-info { background: #eef6ff; border: 1px solid #4a86c8; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
-  body.theme-console .banner-info .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  body.theme-console .banner-info { background: #eef6ff; border: 1px solid #4a86c8; padding: 8px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box; }
+  body.theme-console .banner-info .banner-body { flex: 1 1 180px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .banner-info .banner-close { flex: 0 0 auto; margin: 0; }
-  body.theme-console .banner-warn { background: #fff8e6; border: 1px solid #d48806; border-left: 4px solid #b50; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
-  body.theme-console .banner-warn .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  body.theme-console .banner-warn { background: #fff8e6; border: 1px solid #d48806; border-left: 4px solid #b50; padding: 8px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box; }
+  body.theme-console .banner-warn .banner-body { flex: 1 1 180px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .banner-warn .banner-close { flex: 0 0 auto; margin: 0; }
-  body.theme-console .banner-err { background: #fdecec; border: 1px solid #d93025; border-left: 4px solid #b00; color: #5f0c0c; padding: 8px 10px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; }
-  body.theme-console .banner-err .banner-body { flex: 1 1 auto; line-height: 1.45; }
+  body.theme-console .banner-err { background: #fdecec; border: 1px solid #d93025; border-left: 4px solid #b00; color: #5f0c0c; padding: 8px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; width: 100%; max-width: 100%; box-sizing: border-box; }
+  body.theme-console .banner-err .banner-body { flex: 1 1 180px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console #console_root.pabl-not-installed #console_tabs,
   body.theme-console #console_root.pabl-not-installed .console-tabpanel:not([data-tab-panel="home"]),
   body.theme-console #console_root.pabl-not-installed .pabl-feature-box,
@@ -253,17 +269,17 @@
   body.theme-console #console_root.pabl-not-installed #btn_reboot_pabl,
   body.theme-console #console_root.pabl-not-installed #reboot_pabl_hint { display: none !important; }
   body.theme-console .license-backdrop { z-index: 10050; background: rgba(0,0,0,0.65); }
-  body.theme-console .license-box { max-width: 620px; border: 2px solid #8b1a1a; }
+  body.theme-console .license-box { max-width: 620px; max-width: min(620px, 100%); border: 2px solid #8b1a1a; }
   body.theme-console .license-hdr { background: #fbeaea; border: 1px solid #c97a7a; color: #7a0e0e; }
-  body.theme-console .license-body { overflow-y: auto; flex: 1 1 auto; padding: 4px 2px; line-height: 1.55; font-size: 12px; }
+  body.theme-console .license-body { overflow-y: auto; overflow-x: hidden; flex: 1 1 auto; min-height: 0; min-width: 0; padding: 4px 2px; line-height: 1.55; font-size: 12px; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .license-alert { background: #fff6e6; border: 1px solid #d48806; border-left: 4px solid #b00; padding: 8px 10px; margin: 0 0 8px 0; color: #222; font-weight: bold; }
   body.theme-console .license-list { margin: 0 0 8px 0; padding-left: 18px; }
   body.theme-console .license-list li { margin-bottom: 6px; }
   body.theme-console .license-link-row { background: #f5f5f5; border: 1px solid #ccc; padding: 5px 8px; font-size: 12px; word-break: break-all; }
   body.theme-console .license-footer { border-top: 1px solid #ccc; padding-top: 8px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-  body.theme-console .license-hint { font-size: 11px; color: #555; flex: 1 1 200px; }
+  body.theme-console .license-hint { font-size: 11px; color: #555; flex: 1 1 200px; min-width: 0; }
   body.theme-console .license-close-btn { margin: 0; font-weight: bold; padding: 5px 12px; }
-  body.theme-console .footer-bar { background: #fff; border: 1px solid #888; padding: 6px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #444; }
+  body.theme-console .footer-bar { background: #fff; border: 1px solid #888; padding: 6px 10px; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; color: #444; width: 100%; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; word-break: break-word; }
   body.theme-console .footer-bar button { margin: 0; }
   body.theme-console a { color: #00e; }
 </style>
@@ -520,17 +536,19 @@
     <div style="margin-top:4px;font-size:11px;color:#555;" data-i18n="sec4.pinHint">
       Default: abl, xbl. Selected partitions are kept after system updates while clean stock copies are provided during OTA verification.
     </div>
-    <table id="cfg_pinned_tbl" style="margin-top:6px;">
-      <thead>
-        <tr>
-          <th data-i18n="sec4.colPart">Partition</th>
-          <th data-i18n="sec4.colPinned">Keep Backup</th>
-          <th data-i18n="sec4.colStock">Stock Backup</th>
-          <th data-i18n="sec4.colDevice">Device</th>
-        </tr>
-      </thead>
-      <tbody id="cfg_pinned_tbody"></tbody>
-    </table>
+    <div class="table-wrap" style="margin-top:6px;">
+      <table id="cfg_pinned_tbl" style="margin-bottom:0;">
+        <thead>
+          <tr>
+            <th data-i18n="sec4.colPart">Partition</th>
+            <th data-i18n="sec4.colPinned">Keep Backup</th>
+            <th data-i18n="sec4.colStock">Stock Backup</th>
+            <th data-i18n="sec4.colDevice">Device</th>
+          </tr>
+        </thead>
+        <tbody id="cfg_pinned_tbody"></tbody>
+      </table>
+    </div>
     <div class="row">
       <button id="btn_capture_pinned" onclick="capturePinnedNow()" data-i18n="sec4.capturePinnedBtn">Backup Selected Partitions</button>
     </div>
@@ -697,13 +715,13 @@
       </div>
     </div>
     <div id="plugin_modal_desc" class="modal-meta" style="display:none;"></div>
-    <div id="plugin_modal_form_wrap" style="overflow-y:auto;flex:1 1 auto;display:none;">
+    <div id="plugin_modal_form_wrap" style="display:none;">
       <div id="plugin_modal_fields"></div>
       <div class="row" style="margin-top:8px;">
         <button id="btn_plugin_save" type="button" onclick="savePluginSchemaForm()" data-i18n="plugins.modalSaveBtn">Save Plugin Settings</button>
       </div>
     </div>
-    <div id="plugin_modal_web_wrap" style="flex:1 1 auto;display:none;">
+    <div id="plugin_modal_web_wrap" style="display:none;">
       <iframe id="plugin_modal_iframe" class="plugin-iframe" sandbox="allow-scripts allow-forms allow-modals"></iframe>
     </div>
   </div>
@@ -889,13 +907,32 @@ function stopLicenseNoticeTimer() {
   }
 }
 
+function syncConsoleModalBodyLock() {
+  if (!document.body) return;
+  if (gUiTheme !== "console") {
+    document.body.style.overflow = "";
+    return;
+  }
+  var anyOpen = !!(gLicenseNotice.open || gPluginModal.open || gBrowser.open);
+  document.body.style.overflow = anyOpen ? "hidden" : "";
+}
+
+function resetConsoleHorizontalScroll() {
+  try {
+    if (document.documentElement) document.documentElement.scrollLeft = 0;
+    if (document.body) document.body.scrollLeft = 0;
+    var sx = window.scrollX || window.pageXOffset || 0;
+    if (sx !== 0) {
+      window.scrollTo(0, window.scrollY || window.pageYOffset || 0);
+    }
+  } catch (_) {}
+}
+
 function renderLicenseNoticeModal() {
   var modal = document.getElementById("license_modal");
   if (!modal) { emitPablSnapshot(); return; }
   modal.style.display = (gLicenseNotice.open && gUiTheme === "console") ? "flex" : "none";
-  if (document.body && gUiTheme === "console") {
-    document.body.style.overflow = gLicenseNotice.open ? "hidden" : "";
-  }
+  syncConsoleModalBodyLock();
   if (!gLicenseNotice.open) { emitPablSnapshot(); return; }
 
   var langBtn = document.getElementById("btn_license_lang");
@@ -1172,6 +1209,8 @@ function setConsoleTab(tabKey, opts) {
   }
   if (!opts || opts.scrollTop !== false) {
     try { window.scrollTo(0, 0); } catch (_) {}
+  } else {
+    resetConsoleHorizontalScroll();
   }
 }
 
@@ -1712,7 +1751,8 @@ function renderFileBrowser() {
   var modal = document.getElementById("fb_modal");
   if (!modal) { emitPablSnapshot(); return; }
   modal.style.display = (gBrowser.open && gUiTheme === "console") ? "flex" : "none";
-  if (!gBrowser.open) { emitPablSnapshot(); return; }
+  syncConsoleModalBodyLock();
+  if (!gBrowser.open) { resetConsoleHorizontalScroll(); emitPablSnapshot(); return; }
 
   var pathEl = document.getElementById("fb_cur_path");
   var metaEl = document.getElementById("fb_meta");
@@ -2167,14 +2207,14 @@ function renderPluginsList() {
     var pending = isPluginTogglePending(p.id);
     var btnLbl = effEnabled ? t("plugins.disableBtn") : t("plugins.enableBtn");
     var nextEnable = effEnabled ? "false" : "true";
-    html += '<div style="border:1px solid #ddd;border-radius:6px;padding:8px;margin:6px 0;">';
-    html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">';
-    html += '<div><b>' + escapeHtml(p.name || p.id) + '</b> <span style="font-size:12px;color:#666;">(' + escapeHtml(p.id) + ' · ' + escapeHtml(pluginSourceLabel(p.source)) + ')</span>';
+    html += '<div class="plugin-card">';
+    html += '<div class="plugin-card-hdr">';
+    html += '<div class="plugin-card-title"><b>' + escapeHtml(p.name || p.id) + '</b> <span style="font-size:12px;color:#666;">(' + escapeHtml(p.id) + ' · ' + escapeHtml(pluginSourceLabel(p.source)) + ')</span>';
     if (pending) {
       html += ' <span class="warn" style="font-size:11px;">' + escapeHtml(t("plugins.syncingTag")) + "</span>";
     }
     html += "</div>";
-    html += '<div>';
+    html += '<div class="plugin-card-actions">';
     if (p.has_schema || p.has_web_ui) {
       html += '<button type="button" onclick="openPluginConfigModal(\'' + escapeAttr(p.id) + '\')">' + escapeHtml(t("plugins.configureBtn")) + "</button>";
     }
@@ -2186,10 +2226,10 @@ function renderPluginsList() {
     html += "</div>";
     html += "</div>";
     if (p.description) {
-      html += '<div style="font-size:12px;color:#555;margin-top:4px;">' + escapeHtml(p.description) + "</div>";
+      html += '<div class="plugin-card-meta" style="color:#555;">' + escapeHtml(p.description) + "</div>";
     }
-    html += '<div style="font-size:12px;margin-top:4px;color:#444;">' + escapeHtml(t("plugins.eventsLabel", { events: evs || "-" })) + "</div>";
-    html += '<div style="font-size:12px;margin-top:2px;color:' + stColor + ';">' + escapeHtml(t("plugins.stateLabel", { state: stName + (st.message ? " - " + st.message : "") })) + "</div>";
+    html += '<div class="plugin-card-meta" style="color:#444;">' + escapeHtml(t("plugins.eventsLabel", { events: evs || "-" })) + "</div>";
+    html += '<div class="plugin-card-meta" style="margin-top:2px;color:' + stColor + ';">' + escapeHtml(t("plugins.stateLabel", { state: stName + (st.message ? " - " + st.message : "") })) + "</div>";
     html += "</div>";
   }
   el.innerHTML = html;
@@ -2453,10 +2493,14 @@ function makePluginBridgeShim(nonce) {
 
 function injectPluginBridgeIntoHtml(rawHtml, nonce) {
   var shim = makePluginBridgeShim(nonce);
-  if (/<head[^>]*>/i.test(rawHtml)) {
-    return rawHtml.replace(/<head[^>]*>/i, function(m) { return m + shim; });
+  var headInject = shim;
+  if (!/<meta\b[^>]*name\s*=\s*["']?viewport["']?/i.test(rawHtml)) {
+    headInject = '<meta name="viewport" content="width=device-width,initial-scale=1">' + shim;
   }
-  return shim + rawHtml;
+  if (/<head[^>]*>/i.test(rawHtml)) {
+    return rawHtml.replace(/<head[^>]*>/i, function(m) { return m + headInject; });
+  }
+  return headInject + rawHtml;
 }
 
 function renderPluginSchemaFields() {
@@ -2533,7 +2577,8 @@ function updatePluginModalChrome() {
   if (modal) {
     modal.style.display = (gPluginModal.open && gUiTheme === "console") ? "flex" : "none";
   }
-  if (!gPluginModal.open) { emitPablSnapshot(); return; }
+  syncConsoleModalBodyLock();
+  if (!gPluginModal.open) { resetConsoleHorizontalScroll(); emitPablSnapshot(); return; }
 
   var p = gPluginModal.pluginObj;
   var title = (gPluginModal.schema && gPluginModal.schema.title) ? gPluginModal.schema.title : ((p && p.name) || gPluginModal.pluginId);
@@ -2623,6 +2668,13 @@ function closePluginModal() {
   gPluginModal.customHtml = "";
   var iframe = document.getElementById("plugin_modal_iframe");
   if (iframe) iframe.srcdoc = "";
+  var fields = document.getElementById("plugin_modal_fields");
+  if (fields) fields.textContent = "";
+  var formWrap = document.getElementById("plugin_modal_form_wrap");
+  if (formWrap) {
+    formWrap.scrollTop = 0;
+    formWrap.scrollLeft = 0;
+  }
   updatePluginModalChrome();
 }
 
@@ -3921,10 +3973,9 @@ function applyUiThemeDom() {
   if (document.body) {
     document.body.classList.remove("theme-miuix", "theme-console");
     document.body.classList.add(effective === "miuix" ? "theme-miuix" : "theme-console");
-    if (effective === "miuix") {
-      document.body.style.overflow = "";
-    }
+    syncConsoleModalBodyLock();
   }
+  resetConsoleHorizontalScroll();
   if (effective === "console" && document.documentElement) {
     document.documentElement.classList.remove("m-theme-dark", "m-theme-light");
   } else if (effective === "miuix" && window.PablMiuixUi && typeof window.PablMiuixUi.applyColorMode === "function") {

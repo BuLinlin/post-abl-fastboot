@@ -2033,6 +2033,44 @@ assert m_shell_css and "--m-snackbar-inset-bottom" not in m_shell_css.group(1), 
 assert "pabl-miuix-no-nav" in miuix_css_txt and "pabl-miuix-no-nav" in app_vue_txt and "--pabl-bottom-nav-height" in app_vue_txt, \
     "Miuix WebUI must sync snackbar bottom inset with bottom NavBar height and no-nav state"
 
+# Console width-clamping regression checks (prevent plugin modal / plugin list / tables from widening viewport)
+m_console_body_css = re.search(r"body\.theme-console\s*\{([^}]*)\}", html)
+assert m_console_body_css and "max-width: 100%" in m_console_body_css.group(1) and "overflow-x: clip" in m_console_body_css.group(1), \
+    "body.theme-console must clamp width and clip horizontal overflow"
+m_console_root_css = re.search(r"body\.theme-console\s+#console_root\s*\{([^}]*)\}", html)
+assert m_console_root_css and "max-width: 100%" in m_console_root_css.group(1) and "overflow-x: clip" in m_console_root_css.group(1), \
+    "#console_root must clamp width and clip horizontal overflow"
+m_console_select_css = re.search(r"body\.theme-console\s+select\s*\{([^}]*)\}", html)
+assert m_console_select_css and "max-width: 100%" in m_console_select_css.group(1) and "box-sizing: border-box" in m_console_select_css.group(1), \
+    "Console <select> elements must clamp max-width: 100% with border-box sizing"
+m_console_table_css = re.search(r"body\.theme-console\s+table\s*\{([^}]*)\}", html)
+assert m_console_table_css and "table-layout: fixed" in m_console_table_css.group(1) and "max-width: 100%" in m_console_table_css.group(1), \
+    "Console tables (including VBHash) must use table-layout: fixed and max-width: 100%"
+assert "body.theme-console #cfg_pinned_tbl th { width: auto; }" in html, \
+    "#cfg_pinned_tbl must override the 2-column th width: 34% rule"
+m_modal_box_css = re.search(r"body\.theme-console\s+\.modal-box\s*\{([^}]*)\}", html)
+m_plugin_modal_box_css = re.search(r"body\.theme-console\s+\.plugin-modal-box\s*\{([^}]*)\}", html)
+assert m_modal_box_css and m_plugin_modal_box_css and m_modal_box_css.start() < m_plugin_modal_box_css.start(), \
+    ".plugin-modal-box must appear after .modal-box so its dimensions are not overwritten"
+assert "min-width: 0" in m_modal_box_css.group(1) and "overflow: hidden" in m_modal_box_css.group(1), \
+    ".modal-box must clamp min-width: 0 and overflow: hidden"
+m_plugin_iframe_css = re.search(r"body\.theme-console\s+\.plugin-iframe\s*\{([^}]*)\}", html)
+assert m_plugin_iframe_css and "box-sizing: border-box" in m_plugin_iframe_css.group(1) and "max-width: 100%" in m_plugin_iframe_css.group(1), \
+    ".plugin-iframe must use box-sizing: border-box and max-width: 100%"
+for console_clamp_tok in (
+    "body.theme-console .plugin-card {",
+    "body.theme-console .plugin-field select {",
+    "body.theme-console #plugin_modal_form_wrap {",
+    "body.theme-console #plugin_modal_web_wrap {",
+    "function syncConsoleModalBodyLock(",
+    "function resetConsoleHorizontalScroll(",
+    'name="viewport" content="width=device-width,initial-scale=1"',
+):
+    assert console_clamp_tok in html, f"Missing Console width-clamp token '{console_clamp_tok}' in index.html"
+m_close_pm = re.search(r"function\s+closePluginModal\s*\([^)]*\)\s*\{([^}]*)\}", html)
+assert m_close_pm and 'plugin_modal_fields' in m_close_pm.group(1), \
+    "closePluginModal() must clear #plugin_modal_fields on close"
+
 forbidden_locale_terms = (
     "misc+0x1000",
     "misc+0x2000",
