@@ -29,6 +29,7 @@
    - `xbmeta_a`、`qvmfw_a`、`qvmfw_b` 按上述规则直接符号链接映射。
    - `boot_<active>` 首次启动由无损 `TrailingBoot` 重建至 `/data/adb/pabl_ota/work/src_boot.img` 并缓存紧凑指纹 `src_boot.meta`，未变化时直接复用避免重复读写。
    - `pinned_partitions`（默认 `abl`）逐分区校验基线并挂出只读影子；存在 `stock/slot_<active>/init_boot.img`（或按配置自动导出）时同步挂出 `init_boot_<active>` 只读影子。
+   - 过渡期未固定原厂影子（Drain-Only Shadow）：对于用户已从 `pinned_partitions` 中取消勾选（如旧版迁移后取消勾选的 `xbl`，或打算退场的第三方 `recovery` / `vendor_boot` / `dtbo`）、但当前活动槽仍存在合法 `CLEAN` 原厂备份 `stock/slot_<active>/<part>.img` 且其内容与当前物理活动槽分区不同的分区，`pabld` 在未与插件冲突且 `baseline.meta` 系统构建指纹一致的前提下，自动为该分区挂出只读影子以护航下一次增量 OTA；切槽迁移时不回填该分区并自动清理目标槽过期残留，使新槽在重启后无损回归原厂并自动退场。
 3. 关机卸载与 `pabl` 重启拦截：`pabld` 并行监听 `/dev/kmsg`（解析 `sys.powerctl`）与属性变化（`sys.shutdown.requested`、`init.svc.vold`）。检测到 `adb reboot pabl` / `svc power reboot pabl` 且活动槽含有效 PABL-FB 时，不触碰 `/data` 立即写入 `misc+0x1000` 一次性停留标志（`OneShotAction = 1`）；关机或重启初期先于 `init` 卸载 `/data` 同步清理挂载并卸载全部影子 loop 设备后退出。
 4. 瞬态热切接管：按 `update_engine` -> `update_engine_resident` -> `update_engine_lazy` 顺序探测服务。确认 `zygote` 完成命名空间隔离后执行 `ctl.stop <svc>` -> 临时 bind-mount `pabl_ue_shim` 至 `/system/bin/update_engine` -> `ctl.start <svc>`。`pabl_ue_shim` 调用 `unshare(CLONE_NEWNS)` 并发起 `PREPARE_NS <pid>`；`pabld` 进入其私有命名空间卸载顶层 shim、以只读 OverlayFS 暴露 `libpabl_ue_hook.so` 并用 `tmpfs` 接管 `by-name` 目录（对 `update_engine_lazy` 自动调用 `LazyServiceRegistrar::forcePersist(true)`）。完成后立即在全局命名空间卸载临时挂载，实现全局 `/proc/self/mountinfo` 零残留，并通过 `pidfd_open` 监控存活以支持意外退出自动重注。
 
@@ -40,7 +41,7 @@ OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` �
 
 1. 预检 `pinned/` 下全部固定镜像完整性、`.sha256` 与分区尺寸，并调度 `ota_pre_migrate` 门禁插件（含默认启用的实验性内置 `arb_guard` 插件——扫描目标槽高通 MBN 固件并在检测到 ARB 抬升时立即阻断切槽并发送高可见度告警通知，以及 `ksud_init_boot` 的 `ksud`/KMI 预检）。
 2. 核验运行时 GPT 非 `legacy-hole` 状态。
-3. 将新槽纯净原厂固定分区（默认 `abl_<target>`）原子备份至 `/data/adb/pabl_ota/stock/slot_<target>/` 供下次增量 OTA 使用。
+3. 将新槽纯净原厂固定分区（默认 `abl_<target>`）原子备份至 `/data/adb/pabl_ota/stock/slot_<target>/` 供下次增量 OTA 使用，同时清理目标槽目录中不再属于 `pinned_partitions`（且非 `boot`/`init_boot`）的旧版过期原厂镜像，避免切槽重启后误用更早版本的旧备份遮罩新槽；目标槽 `baseline.meta` 暂标 `fingerprint=ota_pending`，待重启进入新槽后由 `pabld` 自动封存为当前 `ro.build.fingerprint`。
 4. 暂存原厂 `boot_<target>` 并校验其 1032 字节 OEM AVB 公钥与当前活动槽一致，随后封装当前活动槽（或 `pinned/pabl_fb.img`）的 PABL-FB 前端为无损 `TrailingBoot` 写回 `boot_<target>`，并完成 CRC32 与 SHA-256 双重回读验证。
    - 在覆写 `boot_<target>` 前，`pabld` 按 AOSP `libavb` 规范计算双槽整链 VBH（`"PVH2"`）更新至 `misc+0x3000` 并镜像至 `/data/adb/pabl_ota/work/noavb_vbh.bin`（开机与 `init-baseline` 亦自动执行 `sync-vbh`）。算法细节与回退规则见 [NO_AVB 场景下的 Android 引导实现与限制](../android-no-avb-boot.md#标准-aosp-libavb-整链-verifiedboothash-计算与双槽-misc0x3000-协调)。
 5. 动态解析并临时解除目标分区 `force_ro` / `BLKROSET`，回填 `pinned/` 镜像并全盘回读校验 SHA-256。
@@ -69,6 +70,7 @@ OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` �
 
 - 启用前需先刷入第三方 Recovery，`pinned/recovery.img` 与双槽 `stock/` 合计约占用 200~300 MiB `/data` 空间。
 - 若需立即支持增量 OTA，使用 `pabld init-baseline --stock-recovery <path>`（或通用参数 `--stock-part` / `--pinned-part`）导入对应版本的原厂镜像。
+- 日后如不再需要保留某个已固定分区（例如停用第三方 Recovery 或从旧版默认配置中取消固定 `xbl`），直接在 WebUI 或经 `pabld config-set` 取消勾选即可：只要当前活动槽仍留有对应版本的纯净 `stock/slot_<active>/<part>.img`，`pabld` 会自动保持只读过渡影子直到下一次增量 OTA 完成切槽，新槽自动回归原厂且不会再回填修改版（状态可在 WebUI 分区表、`pabld status` 与 `config-get --json` 的 `drain_shadows` 字段查看）。
 
 ## 构建、安装与 Day-0 部署
 
