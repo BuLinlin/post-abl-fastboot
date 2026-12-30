@@ -180,7 +180,7 @@ bash scripts/build.sh --target sm8750/lenovo-tb522 --clean
 python3 scripts/verify_rebuilt_images.py --device-spec sm8750/lenovo-tb522
 ```
 
-支持通过逗号分隔的 `--target` 组合多目标（如 `sm8750/lenovo-tb522,ota_module`、`all_devices`、`all`），并可搭配 `--dry-run`、`--quiet`、`--incremental` 与 `--ignore-errors`。构建产物按 `<soc>/<device>/<variant>` 输出至 `output/target/product/`，发布打包与详细构建参数请见 [构建、校验、目录结构与刷入指南](docs/build-and-flashing.md)。
+支持通过逗号分隔的 `--target` 组合多目标（如 `sm8750/lenovo-tb522,ota_module`、`all_devices`、`all`），并可搭配 `--lock-status`、`--no-wait`、`--lock-timeout`、`--dry-run`、`--quiet`、`--incremental` 与 `--ignore-errors`（全局锁默认对并发构建自动排队）。构建产物按 `<soc>/<device>/<variant>` 输出至 `output/target/product/`，发布打包与详细构建参数请见 [构建、校验、目录结构与刷入指南](docs/build-and-flashing.md)。
 
 ## 详细文档
 

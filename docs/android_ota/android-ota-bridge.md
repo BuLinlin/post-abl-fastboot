@@ -74,12 +74,11 @@ OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` �
 
 ### 1. 编译打包与安装判定
 
-在 WSL2 中（需准备 Android NDK r29，默认 `$HOME/ndk/android-ndk-r29`）执行：
+在 WSL2 中（需准备 Android NDK r29，默认 `$HOME/ndk/android-ndk-r29`）先检查构建锁状态，再通过唯一构建入口执行：
 
 ```bash
+bash scripts/build.sh --lock-status
 bash scripts/build.sh --target ota_module
-# 或直接调用底层模块构建脚本：
-bash android_ota/build_module.sh
 ```
 
 产物输出至 `android_ota/output/pabl_ota_bridge.zip`（同步至 `output/target/common/pabl_ota_bridge.zip`）。安装流程含两层判定：
@@ -143,4 +142,4 @@ bash android_ota/build_module.sh
 - i18n 1:1 对齐：`index.html` 与 `android_ota/webui_src/src/` 引用的全部键（及 `page.title`）必须在 `locales/en.js` 与 `locales/zh-CN.js` 同时定义且无死键，对象字面量须为严格合法 JSON；`customize.sh`、`hotinstall.sh` 与守护进程核心通知引用的键必须与 `android_ota/i18n/messages.json` 严格 1:1 对齐。
 - Shell 安全与零残留：传给 `ksu.exec()` 的任何路径或用户输入必须经过 `shQuote()` 转义；严禁添加 `system/` 目录或恢复 `action.sh`。
 - 兼容与防回流：保留 `build_module.sh` 中对已移除旧接口的防回流校验与双主题桥接检查，在线刷入须保留设备匹配与 SHA-256 强制门禁，新增 `pabld` 子命令能力时兼顾旧版回退路径。
-- 验证与交付：所有改动保持纯 LF（`\n`）；同步更新 `test_pabld_*.c` 或内嵌断言后，在 WSL2 执行 `bash <WSL_REPO_ROOT>/android_ota/build_module.sh`，确认单测、`i18n_parity` 与 zero `system/` ZIP 校验通过，随后在 Windows 侧提交 Git。
+- 验证与交付：所有改动保持纯 LF（`\n`）；同步更新 `test_pabld_*.c` 或内嵌断言后，在 WSL2 先执行 `bash <WSL_REPO_ROOT>/scripts/build.sh --lock-status` 确认无其他构建占用，再运行 `bash <WSL_REPO_ROOT>/scripts/build.sh --target ota_module`，确认单测、`i18n_parity` 与 zero `system/` ZIP 校验通过，随后在 Windows 侧提交 Git。
