@@ -294,7 +294,18 @@ static int ak3_attach_loop(const char *backing_path, int *out_nr, char *out_loop
 static void ak3_detach_loop(int lfd)
 {
     if (lfd >= 0) {
-        (void)ioctl(lfd, LOOP_CLR_FD, 0);
+        /* Writes issued to the loop block device stay in its block-device page cache.
+         * LOOP_CLR_FD discards unflushed dirty pages instead of writing them back to the
+         * backing file, so flush the loop device first or the AK3 changes are lost. */
+        (void)fsync(lfd);
+#ifdef BLKFLSBUF
+        (void)ioctl(lfd, BLKFLSBUF, 0);
+#endif
+        for (int i = 0; i < 20; i++) {
+            if (ioctl(lfd, LOOP_CLR_FD, 0) == 0) break;
+            if (errno != EBUSY) break;
+            usleep(50000);
+        }
         close(lfd);
     }
 }
