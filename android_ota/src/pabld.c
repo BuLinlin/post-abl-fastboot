@@ -3,6 +3,7 @@
 #include "event_bus.h"
 #include "gpt_migrate.h"
 #include "pabld_baseline.h"
+#include "pabld_ak3.h"
 #include "pabld_config.h"
 #include "pabld_daemon.h"
 #include "pabld_misc_ops.h"
@@ -28,6 +29,7 @@ static void print_usage(const char *prog)
             "update-hint-get|update-hint-set|update-hint-dismiss|update-hint-clear|"
             "sync-rtc-anchor [--force]|boot-splash-set <executing|state-warn|0|1>|reboot-pabl [--no-reboot] [--force]|reboot-system [--no-reboot]|"
             "list-dir [--json] [--all] [path]|stage-b64 ...|flash-pabl <img_path>|"
+            "ak3-probe (--block <dev>|--slot active|a|b)|ak3-dump-boot ...|ak3-flash-boot ...|flash-ak3 <zip> ...|"
             "fetch-url <url> ...|plugins ...|report ...|heartbeat ...|shadow-add ...|"
             "plugin-meta ...|block-backup ...|block-write ...|block-exec-rw ...>\n",
             prog);
@@ -129,6 +131,10 @@ int main(int argc, char **argv)
     if (strcmp(sub, "config-set-url") == 0 && argc >= 3) return pabld_cmd_config_set_url(argv[2]);
     if (strcmp(sub, "stage-b64") == 0) return pabld_cmd_stage_b64(argc, argv);
     if (strcmp(sub, "flash-pabl") == 0) return pabld_cmd_flash_pabl(argc, argv);
+    if (strcmp(sub, "ak3-probe") == 0) return pabld_cmd_ak3_probe(argc, argv);
+    if (strcmp(sub, "ak3-dump-boot") == 0) return pabld_cmd_ak3_dump_boot(argc, argv);
+    if (strcmp(sub, "ak3-flash-boot") == 0) return pabld_cmd_ak3_flash_boot(argc, argv);
+    if (strcmp(sub, "flash-ak3") == 0) return pabld_cmd_flash_ak3(argc, argv);
     if (strcmp(sub, "fetch-url") == 0) return pabld_cmd_fetch_url(argc, argv);
     if (strcmp(sub, "plugins") == 0) return pabld_cmd_plugins(argc, argv);
     if (strcmp(sub, "notify") == 0) return pabld_cmd_notify(argc, argv);

@@ -212,6 +212,8 @@ PABLD_SRCS=(
     "$SCRIPT_DIR/src/event_bus.c"
     "$SCRIPT_DIR/src/http_fetch.c"
     "$SCRIPT_DIR/src/trailing_boot_host.c"
+    "$SCRIPT_DIR/src/ak3_zip.c"
+    "$SCRIPT_DIR/src/pabld_ak3.c"
     "$SCRIPT_DIR/src/misc_hint.c"
     "$SCRIPT_DIR/src/crypto_util.c"
     "$SCRIPT_DIR/src/gpt_migrate.c"
@@ -233,6 +235,13 @@ clang -O2 -Wall -Wextra -Werror -I"$SCRIPT_DIR/src" \
     "$SCRIPT_DIR/src/crypto_util.c" \
     -lz \
     -o "$BUILD_DIR/test_lossless_roundtrip"
+clang -O2 -Wall -Wextra -Werror -I"$SCRIPT_DIR/src" \
+    "$SCRIPT_DIR/src/test_ak3_trailing.c" \
+    "$SCRIPT_DIR/src/trailing_boot_host.c" \
+    "$SCRIPT_DIR/src/ak3_zip.c" \
+    "$SCRIPT_DIR/src/crypto_util.c" \
+    -lz \
+    -o "$BUILD_DIR/test_ak3_trailing"
 clang -O2 -Wall -Wextra -Werror -I"$SCRIPT_DIR/src" \
     "$SCRIPT_DIR/src/test_misc_hint.c" \
     "$SCRIPT_DIR/src/misc_hint.c" \
@@ -336,6 +345,7 @@ clang -O2 -Wall -Wextra -Werror -DPABL_HOST_BUILD=1 -I"$SCRIPT_DIR/src" -I"$GEN_
     -I"$REPO_ROOT/src_overlay/Platforms/QcomModulePkg/Include" \
     -pthread -ldl -lz \
     -o "$BUILD_DIR/pabld_host"
+"$BUILD_DIR/test_ak3_trailing"
 "$BUILD_DIR/test_misc_hint"
 "$BUILD_DIR/test_flash_pabl"
 "$BUILD_DIR/test_gpt_migrate"
