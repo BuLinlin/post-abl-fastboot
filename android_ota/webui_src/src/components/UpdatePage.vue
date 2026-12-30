@@ -80,6 +80,18 @@ const pablPickerStatus = computed(() => {
   return { text: t("ui.fileNone"), cls: "" };
 });
 
+const ak3PickerStatus = computed(() => {
+  const p = props.snap.pickers.ak3;
+  if (!p) return { text: t("ui.fileNone"), cls: "" };
+  if (p.mode === "local" && p.localPath) {
+    return { text: t("ui.fileLocalPath", { path: p.localPath }), cls: "ok" };
+  }
+  if (p.mode === "stream" && p.fileName) {
+    return { text: t("ui.fileSafStream", { name: p.fileName, size: p.fileSize }), cls: "" };
+  }
+  return { text: t("ui.fileNone"), cls: "" };
+});
+
 const flashLock = computed(() => props.snap.flashing || props.snap.rebooting);
 
 function toneClass(cls) {
@@ -205,6 +217,48 @@ function toneClass(cls) {
         </div>
 
         <pre v-if="showFlashLog" class="pabl-pre">{{ snap.logs.flash || t("sec3.flashIdle") }}</pre>
+      </div>
+    </MiuixCard>
+
+    <MiuixSmallTitle class="pabl-small-title" :text="cleanTitle(t('ak3.title'))" />
+    <MiuixCard class="pabl-card-gap">
+      <div class="pabl-card-pad" style="display:flex;flex-direction:column;gap:14px;">
+        <MiuixText type="body2" color="var(--m-color-on-surface-variant-summary)">
+          {{ t("ak3.desc") }}
+        </MiuixText>
+
+        <MiuixDivider />
+
+        <div class="pabl-picker-stack">
+          <MiuixText type="headline2" weight="semibold">{{ t("ak3.localTitle") }}</MiuixText>
+          <MiuixInput
+            :model-value="snap.pickers.ak3 ? snap.pickers.ak3.inputValue : ''"
+            :placeholder="t('ak3.pathPlaceholder')"
+            :disabled="flashLock"
+            @update:model-value="(v) => bridge.setPickerPath('ak3', v)"
+          />
+          <div class="pabl-btn-row pabl-btn-row--stretch">
+            <MiuixButton class="pabl-btn-compact" :disabled="flashLock" @click="bridge.openFileBrowser('ak3')">
+              {{ t("ui.browseDeviceBtn") }}
+            </MiuixButton>
+            <MiuixButton class="pabl-btn-compact" :disabled="flashLock" @click="bridge.triggerFilePicker('ak3')">
+              {{ t("ui.safFileBtn") }}
+            </MiuixButton>
+          </div>
+          <div :class="['pabl-picker-status', toneClass(ak3PickerStatus.cls)]">
+            {{ ak3PickerStatus.text }}
+          </div>
+          <MiuixButton
+            type="primary"
+            class="pabl-btn-full"
+            :disabled="flashLock"
+            @click="bridge.flashAk3Unified()"
+          >
+            {{ t("ak3.flashBtn") }}
+          </MiuixButton>
+        </div>
+
+        <pre class="pabl-pre">{{ (snap.logs && snap.logs.ak3) || t("ak3.idle") }}</pre>
       </div>
     </MiuixCard>
   </div>

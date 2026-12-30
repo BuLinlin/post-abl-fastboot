@@ -820,8 +820,10 @@ int pabld_cmd_stage_b64(int argc, char **argv)
                 stage_target = 1;
             } else if (strcmp(tgt, "plugin") == 0) {
                 stage_target = 2;
+            } else if (strcmp(tgt, "ak3") == 0) {
+                stage_target = 3;
             } else {
-                fprintf(stderr, "stage-b64: invalid --target %s (expected pabl|import|plugin)\n", tgt);
+                fprintf(stderr, "stage-b64: invalid --target %s (expected pabl|import|plugin|ak3)\n", tgt);
                 return 1;
             }
         } else if (strcmp(argv[i], "--work-dir") == 0 && i + 1 < argc) {
@@ -844,7 +846,7 @@ int pabld_cmd_stage_b64(int argc, char **argv)
             action = 4;
         } else {
             fprintf(stderr,
-                    "Usage: %s stage-b64 [--target pabl|import|plugin] [--work-dir <dir>] "
+                    "Usage: %s stage-b64 [--target pabl|import|plugin|ak3] [--work-dir <dir>] "
                     "<--begin b64|--append b64|--begin-stdin|--append-stdin|--commit|--abort>\n",
                     argv[0]);
             return 1;
@@ -853,7 +855,7 @@ int pabld_cmd_stage_b64(int argc, char **argv)
 
     if (action == 0) {
         fprintf(stderr,
-                "Usage: %s stage-b64 [--target pabl|import|plugin] [--work-dir <dir>] "
+                "Usage: %s stage-b64 [--target pabl|import|plugin|ak3] [--work-dir <dir>] "
                 "<--begin b64|--append b64|--begin-stdin|--append-stdin|--commit|--abort>\n",
                 argv[0]);
         return 1;
@@ -870,10 +872,13 @@ int pabld_cmd_stage_b64(int argc, char **argv)
 
     const char *base_dir = work_dir_ovr ? work_dir_ovr : PABL_WORK_DIR;
     const char *img_name = (stage_target == 2) ? "plugin_stage.zip"
+                          : (stage_target == 3) ? "ak3_stage.zip"
                                                : (stage_target == 1 ? "import_stage.img" : "pabl_stage.img");
     const char *tmp_name = (stage_target == 2) ? "plugin_stage.zip.tmp"
+                          : (stage_target == 3) ? "ak3_stage.zip.tmp"
                                                : (stage_target == 1 ? "import_stage.img.tmp" : "pabl_stage.img.tmp");
     uint64_t max_stage_sz = (stage_target == 2) ? PABL_PLUGIN_ZIP_MAX_SIZE
+                          : (stage_target == 3) ? PABL_IMPORT_MAX_SIZE
                                                 : (stage_target == 1 ? PABL_IMPORT_MAX_SIZE : PABL_BOOT_META_OFFSET);
 
     char tmp_path[PATH_MAX], img_path[PATH_MAX];
