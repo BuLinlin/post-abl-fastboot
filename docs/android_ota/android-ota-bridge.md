@@ -118,6 +118,18 @@ bash scripts/build.sh --target ota_module
 - 状态与镜像：`/data/adb/pabl_ota/work/noavb_vbh.bin`、`/data/adb/pabl_ota/last_migration.txt`、`/data/adb/pabl_ota/last_error.txt`。
 - 全量子命令与参数见 [pabld 命令手册](pabld-cli.md)。
 
+## AK3 内核包兼容刷写（保留 PABL-FB 前端）
+
+PABL-FB 占用了物理 `boot_<slot>` 前端 8 MiB - 4 KiB 与 `0x7FF000` 的 PABT 元数据，而系统内普通 AnyKernel3 刷写（以及 KernelSU / Magisk / SukiSU-Nova 管理器自带的 AK3 入口）会把内核包自带的 `update-binary` / `anykernel.sh` 直接跑在裸 boot 块设备上，从偏移 0 读写从而覆盖 PABL-FB。模块通过 `pabld flash-ak3`（WebUI 更新页「刷入 AK3 内核」卡片、Console/Miuix 双主题均有入口）提供兼容刷写，无需修改任何内核包：
+
+1. 门禁：`ota-check` 必须空闲；目标槽（默认活动槽，`--slot a|b` 可跨槽，需 `resetprop`）必须为有效 PABL-FB 前端且存在 PABT 尾随内核；zip 必须包含 `anykernel.sh`、`META-INF/com/google/android/update-binary`（上限 256 MiB，解包上限 512 MiB / 4096 条目，拒绝路径穿越与符号链接）。
+2. 影子块设备：`pabl_ak3_dump_boot_fd()` 按 PABT 把尾随内核无损还原为标准 boot.img（原厂 AVB0 签名块与恢复原字段的 `AVBf` footer 原样保留，并补齐到原分区尺寸）写入 `work/ak3/boot_<slot>.img`；挂到 loop 设备后，在子进程私有挂载命名空间（`unshare(CLONE_NEWNS)` + `MS_PRIVATE`）内 bind-mount 覆盖 `boot_<slot>` 的真实块设备节点，其余分区与 `/data` 完全不受影响。
+3. 原样执行 AK3：使用内核包自带的 busybox `ash` 运行其 `update-binary 3 1 <zip> <slot>`（`OUTFD=1`，`POSTINSTALL`/`AKHOME` 布局与 SukiSU-Nova 相同，applet 目录前置到 PATH），因此 repack、cmdline 修改以及包内捆绑的模块安装逻辑（如 LunarKernel 的 `install_lunar_module` 直接事务性替换 `/data/adb/modules/lunarkernelmodule`）与在其他管理器下一致。若存在 `ksud`，会像 SukiSU-Nova 一样向 `update-binary` 注入 `mkbootfs` 包装（`exec ksud mkbootfs "$@"`）以兼容带 ramdisk 的内核包。
+4. 落盘：子进程成功后如果虚拟镜像未变化（例如包只安装了模块）则不改动 boot；否则按固件 `ValidateAndPlanTrailingBootImage` 规则规划（裸镜像 / 零填充 / 紧凑 AVB `flags=0x0E`），备份旧 PABT 块与旧尾随负载到 `/data/adb/pabl_ota/backups/ak3/boot_<slot>.{meta,img}`，只写 `0x800000` 起的负载（先写负载、清零负载后一扇区与分区尾扇区、最后写入 `0x7FF000` 4 KiB PABT）并全量回读校验 CRC32 与 SHA-256；前端 `0..0x7FF000` 一字节不动。失败时物理 boot 保持原样。
+5. VBH 与告警：新内核未保留原厂 AVB0 签名块、或 AVB0 公钥与当前槽 OEM 公钥不一致时输出告警但仍按约定放行；完成后自动执行 `pabld sync-vbh --slot active` 刷新 `misc+0x3000` 的 PVH2 记录。若重启后 `/data` 无法解密，可从 `backups/ak3/` 取回旧尾随内核或使用 `pabld rebuild-vbh`。日志追加至 `/data/adb/pabl_ota/logs/ak3_flash.log`。
+
+低层排障命令 `pabld ak3-probe`、`pabld ak3-dump-boot`、`pabld ak3-flash-boot` 可单独使用，规则与固件 `TrailingBoot.c` 一致。
+
 ## 自更新与双主题 WebUI（Miuix / Console）
 
 模块通过 `module.prop` 的 `updateJson` 对接多设备清单 `update.json`（`schemaVersion: 2`，支持 `devices` 与 `aliases`，由 `scripts/generate_update_json.py` 生成；`versionCode` 取自 `git rev-list --count HEAD`，版本名取自根目录 `VERSION`）。内置单页 WebUI 位于 `android_ota/module_template/webroot/`，启动早期通过固定 Console 风格的加载遮罩（`#pabl_boot_splash`，最短展示 0.75 秒以消除瞬时闪烁）覆盖偏好读取、语言包加载与目标主题挂载过程以避免 Miuix 主题闪现 Console 界面（含异常回退超时保护）；默认使用经典 Console（轻量等宽五选项卡控制台布局，页签拆分与 Miuix 保持一致），支持与 Miuix（基于 Vue 3 + `miuix-vue` 标准组件的五页底部导航布局，支持跟随系统/浅色/深色色彩模式）两种主题无缝互切并持久化至 `localStorage`（Miuix 主题在旧版 WebView 加载异常时自动回退至 Console）：

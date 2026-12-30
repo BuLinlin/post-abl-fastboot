@@ -349,5 +349,19 @@ window.PablI18n.register("zh-CN", {
   "splash.applyBtn": "应用开机提示",
   "splash.msgSaving": "正在写入开机提示设置到 misc...",
   "splash.msgSaved": "开机提示已更新（{mode}），下次重启生效。",
-  "splash.msgFailed": "更新开机提示失败：{error}"
+  "splash.msgFailed": "更新开机提示失败：{error}",
+  "ak3.title": "刷入 AK3 内核（保留 PABL-FB）",
+  "ak3.desc": "刷入任意标准 AnyKernel3 内核包，同时保留签名的 PABL-FB 前端。请勿使用 root 管理器自带的 AK3 刷写入口，它会覆盖 PABL-FB。",
+  "ak3.localTitle": "内核包（.zip，最大 128 MiB）：",
+  "ak3.pathPlaceholder": "/sdcard/Download/kernel-AnyKernel3.zip",
+  "ak3.flashBtn": "刷入 AK3 内核",
+  "ak3.idle": "（选择内核 .zip 后刷入，PABL-FB 前端保持不变）",
+  "confirm.ak3FlashPath": "确定从 {path} 刷入 AK3 内核吗？将保留 PABL-FB 前端并替换尾随内核。",
+  "confirm.ak3FlashFile": "确定刷入 AK3 内核包 {name}（{size} 字节）吗？将保留 PABL-FB 前端。",
+  "log.ak3FlashingPath": "正在从 {path} 刷入 AK3 内核...",
+  "log.ak3FlashingStaged": "正在刷入已暂存的 AK3 内核包...",
+  "msg.ak3FlashOk": "AK3 内核刷入成功，重启后生效。",
+  "msg.ak3FlashFailed": "AK3 内核刷入失败：{error}",
+  "msg.ak3FileSizeRange": "内核包大小超出范围：{total} 字节（最大 128 MiB）"
+
 });
