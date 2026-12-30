@@ -31,6 +31,7 @@
 | `pabld init-baseline [--slot a\|b] [--stock-abl <p>] [--stock-xbl <p>] [--stock-boot <p>] [--stock-init-boot <p>] [--stock-recovery <p>] [--pinned-recovery <p>] [--stock-part <name> <p>] [--pinned-part <name> <p>] [--stock-is-native-noavb] [--no-capture] [--no-reload]` | 导入纯净原厂基线或第三方 `recovery` 等镜像（按分区尺寸补零对齐、执行脏基线拦截并默认热重载影子）。 |
 | `pabld restore-init-boot [--force] [--no-reload]` | 将活动槽物理 `init_boot` 拷贝至临时文件并调用 `ksud boot-restore` 无损导出原厂镜像至 `stock/slot_<active>/init_boot.img`。 |
 | `pabld verify-boot <path>` | 校验指定 `boot` 分区或镜像文件的 `TrailingBoot` 容器与哈希完整性。 |
+| `pabld scan-arb <img_path> [--json\|--kv]` / `pabld scan-arb --scan-slot <active\|a\|b> [--scope core\|all] [--part-dir <dir>] [--stock-dir <dir>] [--json\|--kv]` / `pabld scan-arb --compare-slots [--active a\|b] [--target a\|b] [--scope core\|all] [--part-dir <dir>] [--stock-dir <dir>] [--json\|--kv]` | 纯 C 高通 MBN v7/v8 防回滚（ARB）扫描器（兼容 ELF32/ELF64 及多 ELF `xbl` 容器，优先按 `MI_PBT_HASH_SEGMENT` 精准定位并附带紧约束启发式兜底，同时解析 QTI/OEM `anti_rollback_version`）。双槽比对模式在未抬升时返回 `0`，检测到 ARB 抬升返回 `10`，存在无法解析的 ELF 时返回 `11`。 |
 | `pabld check-pabl [--slot active\|a\|b\|any] [--boot-a <path>] [--boot-b <path>]` | 检测活动槽或指定槽位是否已安装 PABL-FB；已安装返回 `0`，仅非活动槽位检测到返回 `2`，双槽位均未安装返回 `3`。 |
 
 ## 分区迁移与 VBH 计算
@@ -71,6 +72,6 @@
 插件管理与短生命周期插件调用的辅助原语完整规范见 [OTA Bridge 事件总线与插件架构规范](ota-plugin-architecture.md)，主要包括：
 
 - `pabld plugins <list [--json]|install <zip_path>|remove <id>|enable <id>|disable <id>|batch [--enable <id>]... [--disable <id>]... [--no-reload] [--sync-reload] [--json]|config-get <id> [--json]|config-set <id> ...|web-read <id>|trigger <event>>`
-- `pabld notify`、`pabld notify-boot-completed`、`pabld report`、`pabld heartbeat`
+- `pabld notify [--title <title>] [--tag <tag>] [--priority <default|high|urgent>] [--urgent] [--uid <2000>] [--force] [--sync] [--cmd <path>] <message...>`（默认 `default` 保持 `MessagingStyle`；`high`/`urgent` 或 `--urgent` 使用 AOSP 兼容的 `BigTextStyle` 并在参数被拒时自动回退至 `-S bigtext` / 无样式 `post`）、`pabld notify-boot-completed`、`pabld report`、`pabld heartbeat`
 - `pabld shadow-add`、`pabld plugin-meta`
 - `pabld block-backup`、`pabld block-write`、`pabld block-exec-rw`

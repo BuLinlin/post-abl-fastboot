@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include "arb_scan.h"
 #include "common.h"
 #include "event_bus.h"
 #include "gpt_migrate.h"
@@ -28,7 +29,7 @@ static void print_usage(const char *prog)
             "update-hint-get|update-hint-set|update-hint-dismiss|update-hint-clear|"
             "sync-rtc-anchor [--force]|boot-splash-set <executing|state-warn|0|1>|reboot-pabl [--no-reboot] [--force]|reboot-system [--no-reboot]|"
             "list-dir [--json] [--all] [path]|stage-b64 ...|flash-pabl <img_path>|"
-            "fetch-url <url> ...|plugins ...|report ...|heartbeat ...|shadow-add ...|"
+            "fetch-url <url> ...|scan-arb ...|plugins ...|report ...|heartbeat ...|shadow-add ...|"
             "plugin-meta ...|block-backup ...|block-write ...|block-exec-rw ...>\n",
             prog);
 }
@@ -130,6 +131,7 @@ int main(int argc, char **argv)
     if (strcmp(sub, "stage-b64") == 0) return pabld_cmd_stage_b64(argc, argv);
     if (strcmp(sub, "flash-pabl") == 0) return pabld_cmd_flash_pabl(argc, argv);
     if (strcmp(sub, "fetch-url") == 0) return pabld_cmd_fetch_url(argc, argv);
+    if (strcmp(sub, "scan-arb") == 0) return pabld_cmd_scan_arb(argc, argv);
     if (strcmp(sub, "plugins") == 0) return pabld_cmd_plugins(argc, argv);
     if (strcmp(sub, "notify") == 0) return pabld_cmd_notify(argc, argv);
     if (strcmp(sub, "report") == 0) return pabld_cmd_report(argc, argv);

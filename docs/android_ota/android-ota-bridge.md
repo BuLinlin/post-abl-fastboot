@@ -38,7 +38,7 @@ OTA 下载、校验与写入期间，当前活动槽的 `boot`、`abl`、`xbl` �
 
 OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` 并发起 `PRE_OTA`，触发 `ota_pre_start` 同步门禁插件。全部写入与校验完成后，拦截 `setActiveBootSlot(target_slot)` 并发起 `MIGRATE`：
 
-1. 预检 `pinned/` 下全部固定镜像完整性、`.sha256` 与分区尺寸，并调度 `ota_pre_migrate` 门禁插件。
+1. 预检 `pinned/` 下全部固定镜像完整性、`.sha256` 与分区尺寸，并调度 `ota_pre_migrate` 门禁插件（含默认启用的实验性内置 `arb_guard` 插件——扫描目标槽高通 MBN 固件并在检测到 ARB 抬升时立即阻断切槽并发送高可见度告警通知，以及 `ksud_init_boot` 的 `ksud`/KMI 预检）。
 2. 核验运行时 GPT 非 `legacy-hole` 状态。
 3. 将新槽纯净原厂 `abl_<target>`、`xbl_<target>` 原子备份至 `/data/adb/pabl_ota/stock/slot_<target>/` 供下次增量 OTA 使用。
 4. 暂存原厂 `boot_<target>` 并校验其 1032 字节 OEM AVB 公钥与当前活动槽一致，随后封装当前活动槽（或 `pinned/pabl_fb.img`）的 PABL-FB 前端为无损 `TrailingBoot` 写回 `boot_<target>`，并完成 CRC32 与 SHA-256 双重回读验证。

@@ -207,6 +207,10 @@ python3 scripts/verify_rebuilt_images.py --device-spec sm8750/lenovo-tb522
 
 欢迎社区开发者提交代码改进、文档完善以及新机型适配支持。提交 Pull Request 前请先阅读 [贡献指南](CONTRIBUTING.md) 中的贡献者许可条款、合规红线与校验流程。
 
+## 致谢
+
+- Android OTA Bridge 内置的实验性高通 MBN 防回滚（ARB）扫描插件（`arb_guard`）为纯 C 独立实现（不引入 Rust 依赖），其启发式高通 MBN 元数据校验思路参考并致谢 [syedinsaf/otaripper](https://github.com/syedinsaf/otaripper) 与 [syedinsaf/arbscan](https://github.com/syedinsaf/arbscan)（Apache-2.0）。
+
 ## 许可证与合规声明
 
 本项目采用自定义非商业个人使用许可协议，完整条款请参阅 [LICENSE](LICENSE)：
