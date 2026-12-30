@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import {
   MiuixTopAppBar,
   MiuixNavigationBar,
@@ -30,6 +30,67 @@ const t = (k, p) => {
 const activeTab = ref(0);
 const focusVbhTick = ref(0);
 const lastToastText = ref("");
+const bottomNavRef = ref(null);
+let bottomNavObserver = null;
+
+function syncBottomNavInset() {
+  if (typeof document === "undefined" || !document.body) return;
+  const noNav = !!snap.value.pablNotInstalled;
+  document.body.classList.toggle("pabl-miuix-no-nav", noNav);
+  if (noNav) {
+    document.body.style.removeProperty("--pabl-bottom-nav-height");
+    return;
+  }
+  const el = bottomNavRef.value;
+  const h = el ? Math.ceil(el.getBoundingClientRect().height) : 0;
+  if (h > 0) {
+    document.body.style.setProperty("--pabl-bottom-nav-height", `${h}px`);
+  } else {
+    document.body.style.removeProperty("--pabl-bottom-nav-height");
+  }
+}
+
+function observeBottomNav() {
+  if (bottomNavObserver) {
+    bottomNavObserver.disconnect();
+    bottomNavObserver = null;
+  }
+  const el = bottomNavRef.value;
+  if (el && typeof ResizeObserver !== "undefined") {
+    bottomNavObserver = new ResizeObserver(syncBottomNavInset);
+    bottomNavObserver.observe(el);
+  }
+  syncBottomNavInset();
+}
+
+watch(
+  [bottomNavRef, () => snap.value.pablNotInstalled, () => snap.value.theme],
+  () => {
+    nextTick(observeBottomNav);
+  },
+  { immediate: true }
+);
+
+onMounted(() => {
+  observeBottomNav();
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", syncBottomNavInset);
+  }
+});
+
+onBeforeUnmount(() => {
+  if (bottomNavObserver) {
+    bottomNavObserver.disconnect();
+    bottomNavObserver = null;
+  }
+  if (typeof window !== "undefined") {
+    window.removeEventListener("resize", syncBottomNavInset);
+  }
+  if (typeof document !== "undefined" && document.body) {
+    document.body.classList.remove("pabl-miuix-no-nav");
+    document.body.style.removeProperty("--pabl-bottom-nav-height");
+  }
+});
 
 const navIcons = [null, Update, Settings, Layers, Info];
 
@@ -148,7 +209,7 @@ watch(
       </template>
     </main>
 
-    <div v-if="!snap.pablNotInstalled" class="pabl-bottom-nav-wrap">
+    <div v-if="!snap.pablNotInstalled" ref="bottomNavRef" class="pabl-bottom-nav-wrap">
       <MiuixNavigationBar
         :model-value="activeTab"
         :items="navItems"

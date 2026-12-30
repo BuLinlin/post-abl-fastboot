@@ -1973,7 +1973,16 @@ m_rdu = re.search(r"function\s+renderDynamicUi\s*\([^)]*\)\s*\{([^}]*)", html)
 assert m_rdu and "renderLicenseNoticeModal()" in m_rdu.group(1) and "renderPablAvailabilityUi()" in m_rdu.group(1), "renderLicenseNoticeModal() & renderPablAvailabilityUi() must be called inside renderDynamicUi()"
 app_vue_txt = open(os.path.join(webui_src_dir, "App.vue"), encoding="utf-8").read()
 home_vue_txt = open(os.path.join(webui_src_dir, "components", "HomePage.vue"), encoding="utf-8").read()
+miuix_css_txt = open(os.path.join(webui_src_dir, "styles.css"), encoding="utf-8").read()
 assert "pablNotInstalled" in app_vue_txt and "pablNotInstalled" in home_vue_txt and "pablMissing.title" in home_vue_txt, "Miuix WebUI must alert and hide tabs when PABL-FB is not installed"
+m_body_miuix_css = re.search(r"body\.theme-miuix\s*\{([^}]*)\}", miuix_css_txt)
+assert m_body_miuix_css and "--m-snackbar-inset-bottom" in m_body_miuix_css.group(1) and "safe-area-inset-bottom" in m_body_miuix_css.group(1), \
+    "Miuix styles.css must define --m-snackbar-inset-bottom on body.theme-miuix (for body-teleported MiuixSnackbarHost)"
+m_shell_css = re.search(r"\.pabl-miuix-shell\s*\{([^}]*)\}", miuix_css_txt)
+assert m_shell_css and "--m-snackbar-inset-bottom" not in m_shell_css.group(1), \
+    "--m-snackbar-inset-bottom must not be scoped inside .pabl-miuix-shell"
+assert "pabl-miuix-no-nav" in miuix_css_txt and "pabl-miuix-no-nav" in app_vue_txt and "--pabl-bottom-nav-height" in app_vue_txt, \
+    "Miuix WebUI must sync snackbar bottom inset with bottom NavBar height and no-nav state"
 
 forbidden_locale_terms = (
     "misc+0x1000",

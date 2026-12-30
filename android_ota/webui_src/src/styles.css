@@ -1,12 +1,23 @@
 /* Scoped layout & surface helpers for PABL-FB Miuix theme using miuix-vue tokens */
 
+/* MiuixSnackbarHost teleports to <body>, so --m-snackbar-inset-bottom must live on <body> */
+body.theme-miuix {
+  --m-snackbar-inset-bottom: var(
+    --pabl-bottom-nav-height,
+    calc(65px + env(safe-area-inset-bottom, 0px))
+  );
+}
+
+body.theme-miuix.pabl-miuix-no-nav {
+  --m-snackbar-inset-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 .pabl-miuix-shell {
   min-height: 100dvh;
   background: var(--m-color-surface);
   color: var(--m-color-on-surface);
   display: flex;
   flex-direction: column;
-  --m-snackbar-inset-bottom: 76px;
 }
 
 .pabl-miuix-shell * {
