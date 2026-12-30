@@ -1044,7 +1044,27 @@ int pabld_cmd_flash_ak3(int argc, char **argv)
             ak3_logf(lf, "WARN", "post-flash sync-vbh fork failed: %s", strerror(errno));
         }
     }
-    pabld_update_module_prop_description(NULL);
+    {
+        pid_t up = fork();
+        if (up == 0) {
+            pabld_update_module_prop_description(NULL);
+            _exit(0);
+        } else if (up > 0) {
+            int ust = 0;
+            int waited_ms = 0;
+            for (;;) {
+                pid_t w = waitpid(up, &ust, WNOHANG);
+                if (w == up || w < 0) break;
+                if (waited_ms >= 10000) {
+                    kill(up, SIGKILL);
+                    (void)waitpid(up, &ust, 0);
+                    break;
+                }
+                usleep(100000);
+                waited_ms += 100;
+            }
+        }
+    }
 
     if (!keep_work) {
         (void)ak3_rm_rf(PABL_AK3_WORK_DIR);
