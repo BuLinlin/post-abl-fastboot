@@ -1954,6 +1954,9 @@ assert not unused_en and not unused_zh, (
 )
 
 assert "setUiTheme" in html and "window.PablApp" in html, "Missing Console/Miuix theme switcher bridge in index.html"
+for boot_splash_tok in ('class="pabl-booting"', 'id="pabl_boot_splash"', "__pablDismissBootSplash", "__pablBootFailsafeTimer"):
+    assert boot_splash_tok in html, f"Missing startup boot splash guard '{boot_splash_tok}' in index.html"
+assert html.index('id="pabl_boot_splash"') < html.index('id="console_root"'), "Boot splash must precede #console_root in index.html"
 for miuix_asset in ("miuix/miuix-ui.js", "miuix/miuix-ui.css"):
     ma_path = os.path.join(webroot, miuix_asset)
     assert os.path.isfile(ma_path) and os.path.getsize(ma_path) > 0, f"Missing built Miuix asset: {ma_path}"

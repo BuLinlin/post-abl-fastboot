@@ -1,10 +1,167 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="pabl-booting">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>PABL-FB OTA Bridge</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  html.pabl-booting,
+  html.pabl-booting body {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #090c09 !important;
+  }
+  html.pabl-booting #console_root,
+  html.pabl-booting #miuix_root {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  #pabl_boot_splash {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    background: radial-gradient(circle at 50% 42%, #111c12 0%, #070a07 74%);
+    color: #d8f5dc;
+    font-family: ui-monospace, "Roboto Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+  }
+  #pabl_boot_splash.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #pabl_boot_splash.is-gone {
+    display: none !important;
+  }
+  #pabl_boot_splash .pabl-boot-card {
+    width: 100%;
+    max-width: 340px;
+    background: #0d120e;
+    border: 1px solid #23592d;
+    box-shadow: 0 0 0 1px rgba(0, 255, 0, 0.08), 0 12px 36px rgba(0, 0, 0, 0.65);
+    box-sizing: border-box;
+  }
+  #pabl_boot_splash .pabl-boot-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid #1d4724;
+    background: #101a12;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: #00ff00;
+  }
+  #pabl_boot_splash .pabl-boot-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #8df09a;
+  }
+  #pabl_boot_splash .pabl-boot-dot {
+    width: 6px;
+    height: 6px;
+    background: #00ff00;
+    box-shadow: 0 0 6px rgba(0, 255, 0, 0.8);
+    animation: pablBootPulse 1s ease-in-out infinite;
+  }
+  #pabl_boot_splash .pabl-boot-body {
+    padding: 16px 14px 14px;
+  }
+  #pabl_boot_splash .pabl-boot-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  #pabl_boot_splash .pabl-boot-logo {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 auto;
+    display: block;
+    background: #000;
+    border: 1px solid #266331;
+    image-rendering: pixelated;
+  }
+  #pabl_boot_splash .pabl-boot-copy {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  #pabl_boot_splash .pabl-boot-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: #edf9ee;
+    line-height: 1.3;
+  }
+  #pabl_boot_splash .pabl-boot-sub {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #7ee88c;
+    line-height: 1.35;
+  }
+  #pabl_boot_splash .pabl-boot-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 11px;
+    margin-left: 4px;
+    vertical-align: -1px;
+    background: #00ff00;
+    animation: pablBootBlink 0.8s steps(2, start) infinite;
+  }
+  #pabl_boot_splash .pabl-boot-track {
+    margin-top: 14px;
+    height: 8px;
+    padding: 1px;
+    box-sizing: border-box;
+    background: #070b08;
+    border: 1px solid #23592d;
+    overflow: hidden;
+  }
+  #pabl_boot_splash .pabl-boot-runner {
+    height: 100%;
+    width: 42%;
+    background: repeating-linear-gradient(90deg, #00ff00 0 8px, transparent 8px 11px);
+    animation: pablBootSlide 1.05s linear infinite;
+    will-change: transform;
+  }
+  @keyframes pablBootSlide {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(255%); }
+  }
+  @keyframes pablBootBlink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
+  @keyframes pablBootPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #pabl_boot_splash {
+      transition: none;
+    }
+    #pabl_boot_splash .pabl-boot-dot,
+    #pabl_boot_splash .pabl-boot-cursor {
+      animation: none;
+    }
+    #pabl_boot_splash .pabl-boot-runner {
+      animation: none;
+      width: 50%;
+      transform: translateX(50%);
+    }
+  }
+</style>
+<noscript><style>html.pabl-booting,html.pabl-booting body{overflow:auto!important;background:#efefef!important;}html.pabl-booting #console_root{visibility:visible!important;pointer-events:auto!important;}#pabl_boot_splash{display:none!important;}</style></noscript>
 <link rel="stylesheet" href="miuix/miuix-ui.css">
 <style>
   body.theme-miuix #console_root { display: none !important; }
@@ -102,6 +259,66 @@
 </style>
 </head>
 <body class="theme-console">
+<div id="pabl_boot_splash" role="status" aria-live="polite" aria-label="Loading PABL-FB OTA Bridge">
+  <div class="pabl-boot-card">
+    <div class="pabl-boot-hdr">
+      <span>[ PABL-FB // CONSOLE ]</span>
+      <span class="pabl-boot-tag"><span class="pabl-boot-dot" aria-hidden="true"></span>INIT</span>
+    </div>
+    <div class="pabl-boot-body">
+      <div class="pabl-boot-row">
+        <img class="pabl-boot-logo" src="logo.svg" width="56" height="56" alt="PABL-FB Logo">
+        <div class="pabl-boot-copy">
+          <div class="pabl-boot-title">PABL-FB OTA BRIDGE</div>
+          <div class="pabl-boot-sub">&gt; Loading preferences...<span class="pabl-boot-cursor" aria-hidden="true"></span></div>
+        </div>
+      </div>
+      <div class="pabl-boot-track" aria-hidden="true">
+        <div class="pabl-boot-runner"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function() {
+  window.__pablBootSplashDismissed = false;
+  window.__pablBootFailsafeTimer = null;
+  window.__pablDismissBootSplash = function(immediate) {
+    if (window.__pablBootSplashDismissed) return;
+    window.__pablBootSplashDismissed = true;
+    if (window.__pablBootFailsafeTimer !== null) {
+      clearTimeout(window.__pablBootFailsafeTimer);
+      window.__pablBootFailsafeTimer = null;
+    }
+    var docEl = document.documentElement;
+    if (docEl) docEl.classList.remove("pabl-booting");
+    var el = document.getElementById("pabl_boot_splash");
+    if (!el) return;
+    if (immediate) {
+      el.classList.add("is-hidden", "is-gone");
+      return;
+    }
+    var startFade = function() {
+      el.classList.add("is-hidden");
+      setTimeout(function() {
+        el.classList.add("is-gone");
+      }, 240);
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(function() {
+        window.requestAnimationFrame(startFade);
+      });
+    } else {
+      setTimeout(startFade, 16);
+    }
+  };
+  window.__pablBootFailsafeTimer = setTimeout(function() {
+    if (!window.__pablBootSplashDismissed) {
+      window.__pablDismissBootSplash(false);
+    }
+  }, 4000);
+})();
+</script>
 <div id="miuix_root"></div>
 <div id="console_root">
 <div class="hdr">
@@ -3843,28 +4060,40 @@ window.PablApp = {
 };
 
 window.addEventListener("DOMContentLoaded", async function() {
-  window.PablI18n.onChange(function(_loc, pref, opts) {
-    if (opts && opts.syncBackend) {
-      persistLocaleToBackend(pref);
+  try {
+    window.PablI18n.onChange(function(_loc, pref, opts) {
+      if (opts && opts.syncBackend) {
+        persistLocaleToBackend(pref);
+      }
+      renderDynamicUi();
+    });
+    var i18nPromise = window.PablI18n.init(document.getElementById("lang_select"));
+
+    var hasKsu = !(typeof ksu === "undefined" || (typeof ksu.exec !== "function" && typeof ksu.spawn !== "function"));
+    if (hasKsu) {
+      loadInitialData();
     }
-    renderDynamicUi();
-  });
-  var i18nPromise = window.PablI18n.init(document.getElementById("lang_select"));
 
-  gUiColorMode = detectInitialColorMode();
-  var preferredTheme = detectInitialUiTheme();
-  setUiTheme(preferredTheme, { persist: false });
+    try {
+      await i18nPromise;
+    } catch (_) {}
 
-  if (typeof ksu === "undefined" || (typeof ksu.exec !== "function" && typeof ksu.spawn !== "function")) {
-    await i18nPromise;
-    gEnvWarnVisible = true;
-    renderDynamicUi();
-  } else {
-    loadInitialData();
-    await i18nPromise;
+    if (!hasKsu) {
+      gEnvWarnVisible = true;
+      renderDynamicUi();
+    }
+
+    gUiColorMode = detectInitialColorMode();
+    var preferredTheme = detectInitialUiTheme();
+    setUiTheme(preferredTheme, { persist: false });
+
+    maybeShowFirstOpenLicenseNotice();
+    emitPablSnapshot();
+  } finally {
+    if (typeof window.__pablDismissBootSplash === "function") {
+      window.__pablDismissBootSplash(false);
+    }
   }
-  maybeShowFirstOpenLicenseNotice();
-  emitPablSnapshot();
 });
 </script>
 <script src="miuix/miuix-ui.js"></script>
