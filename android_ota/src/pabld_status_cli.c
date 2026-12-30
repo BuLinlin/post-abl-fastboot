@@ -1113,7 +1113,7 @@ static void emit_status_report(FILE *out)
     if (slot >= 0 && !active_has_pabl) {
         fprintf(out, "Incr OTA Ready    : NOT READY (PABL-FB not installed on active slot)\n");
     } else if (!all_pinned_ok || !stock_clean || !boot_ok) {
-        fprintf(out, "Incr OTA Ready    : NOT READY (requires CLEAN stock abl/xbl + lossless boot; 1 Full OTA self-heals)\n");
+        fprintf(out, "Incr OTA Ready    : NOT READY (requires CLEAN stock pinned partitions + lossless boot; 1 Full OTA self-heals)\n");
     } else if (!alive) {
         fprintf(out, "Incr OTA Ready    : NOT READY (daemon offline)\n");
     } else if (!shadow_ready) {

@@ -28,7 +28,7 @@
 2. `pabld` 准备私有命名空间别名映射与只读影子设备（4096 字节块大小、对齐原厂 SELinux 上下文）：
    - `xbmeta_a`、`qvmfw_a`、`qvmfw_b` 按上述规则直接符号链接映射。
    - `boot_<active>` 首次启动由无损 `TrailingBoot` 重建至 `/data/adb/pabl_ota/work/src_boot.img` 并缓存紧凑指纹 `src_boot.meta`，未变化时直接复用避免重复读写。
-   - `pinned_partitions`（默认 `abl,xbl`）逐分区校验基线并挂出只读影子；存在 `stock/slot_<active>/init_boot.img`（或按配置自动导出）时同步挂出 `init_boot_<active>` 只读影子。
+   - `pinned_partitions`（默认 `abl`）逐分区校验基线并挂出只读影子；存在 `stock/slot_<active>/init_boot.img`（或按配置自动导出）时同步挂出 `init_boot_<active>` 只读影子。
 3. 关机卸载与 `pabl` 重启拦截：`pabld` 并行监听 `/dev/kmsg`（解析 `sys.powerctl`）与属性变化（`sys.shutdown.requested`、`init.svc.vold`）。检测到 `adb reboot pabl` / `svc power reboot pabl` 且活动槽含有效 PABL-FB 时，不触碰 `/data` 立即写入 `misc+0x1000` 一次性停留标志（`OneShotAction = 1`）；关机或重启初期先于 `init` 卸载 `/data` 同步清理挂载并卸载全部影子 loop 设备后退出。
 4. 瞬态热切接管：按 `update_engine` -> `update_engine_resident` -> `update_engine_lazy` 顺序探测服务。确认 `zygote` 完成命名空间隔离后执行 `ctl.stop <svc>` -> 临时 bind-mount `pabl_ue_shim` 至 `/system/bin/update_engine` -> `ctl.start <svc>`。`pabl_ue_shim` 调用 `unshare(CLONE_NEWNS)` 并发起 `PREPARE_NS <pid>`；`pabld` 进入其私有命名空间卸载顶层 shim、以只读 OverlayFS 暴露 `libpabl_ue_hook.so` 并用 `tmpfs` 接管 `by-name` 目录（对 `update_engine_lazy` 自动调用 `LazyServiceRegistrar::forcePersist(true)`）。完成后立即在全局命名空间卸载临时挂载，实现全局 `/proc/self/mountinfo` 零残留，并通过 `pidfd_open` 监控存活以支持意外退出自动重注。
 
@@ -40,7 +40,7 @@ OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` �
 
 1. 预检 `pinned/` 下全部固定镜像完整性、`.sha256` 与分区尺寸，并调度 `ota_pre_migrate` 门禁插件（含默认启用的实验性内置 `arb_guard` 插件——扫描目标槽高通 MBN 固件并在检测到 ARB 抬升时立即阻断切槽并发送高可见度告警通知，以及 `ksud_init_boot` 的 `ksud`/KMI 预检）。
 2. 核验运行时 GPT 非 `legacy-hole` 状态。
-3. 将新槽纯净原厂 `abl_<target>`、`xbl_<target>` 原子备份至 `/data/adb/pabl_ota/stock/slot_<target>/` 供下次增量 OTA 使用。
+3. 将新槽纯净原厂固定分区（默认 `abl_<target>`）原子备份至 `/data/adb/pabl_ota/stock/slot_<target>/` 供下次增量 OTA 使用。
 4. 暂存原厂 `boot_<target>` 并校验其 1032 字节 OEM AVB 公钥与当前活动槽一致，随后封装当前活动槽（或 `pinned/pabl_fb.img`）的 PABL-FB 前端为无损 `TrailingBoot` 写回 `boot_<target>`，并完成 CRC32 与 SHA-256 双重回读验证。
    - 在覆写 `boot_<target>` 前，`pabld` 按 AOSP `libavb` 规范计算双槽整链 VBH（`"PVH2"`）更新至 `misc+0x3000` 并镜像至 `/data/adb/pabl_ota/work/noavb_vbh.bin`（开机与 `init-baseline` 亦自动执行 `sync-vbh`）。算法细节与回退规则见 [NO_AVB 场景下的 Android 引导实现与限制](../android-no-avb-boot.md#标准-aosp-libavb-整链-verifiedboothash-计算与双槽-misc0x3000-协调)。
 5. 动态解析并临时解除目标分区 `force_ro` / `BLKROSET`，回填 `pinned/` 镜像并全盘回读校验 SHA-256。
@@ -61,10 +61,10 @@ OTA 开始前，`libpabl_ue_hook.so` 拦截 `setSlotAsUnbootable(target_slot)` �
 
 ## 可选分区固定（如第三方 Recovery）
 
-默认 `pinned_partitions=abl,xbl`；设为 `pinned_partitions=none` 可跳过所有启动链基线检查与写回。具备独立 `recovery_a`/`recovery_b` 的设备可按如下方式保留 TWRP / OrangeFox：
+默认 `pinned_partitions=abl`（如机型确需固定 `xbl`，可在配置或 WebUI 中手动勾选加入）；设为 `pinned_partitions=none` 可跳过所有启动链基线检查与写回。具备独立 `recovery_a`/`recovery_b` 的设备可按如下方式保留 TWRP / OrangeFox：
 
 ```sh
-/data/adb/modules/pabl_ota_bridge/bin/pabld config-set --pinned-partitions abl,xbl,recovery
+/data/adb/modules/pabl_ota_bridge/bin/pabld config-set --pinned-partitions abl,recovery
 ```
 
 - 启用前需先刷入第三方 Recovery，`pinned/recovery.img` 与双槽 `stock/` 合计约占用 200~300 MiB `/data` 空间。
@@ -88,16 +88,17 @@ bash scripts/build.sh --target ota_module
 
 ### 2. Day-0 基线导入
 
-刷入 PABL-FB 与可用 NO_AVB `abl`/`xbl` 并开机后安装模块，`customize.sh` 会先通过 `pabld check-pabl` 校验当前活动槽位是否已安装 PABL-FB；确认已安装后自动执行 `pabld capture-pinned` 将现役 `abl`/`xbl` 存入 `/data/adb/pabl_ota/pinned/`（不触碰 `stock/`）。若当前活动槽位未安装 PABL-FB，安装脚本与开机 `BOOT_COMPLETED` 通知均会发出告警，并跳过自动抓取固定分区以避免误存原厂启动链镜像。全量 OTA 随即就绪；增量 OTA 按手头备份二选一：
+刷入 PABL-FB 与可用 NO_AVB `abl`（如机型需要也含 `xbl`）并开机后安装模块，`customize.sh` 会先通过 `pabld check-pabl` 校验当前活动槽位是否已安装 PABL-FB；确认已安装后自动执行 `pabld capture-pinned` 将已配置的现役固定分区（默认 `abl`）存入 `/data/adb/pabl_ota/pinned/`（不触碰 `stock/`）。若当前活动槽位未安装 PABL-FB，安装脚本与开机 `BOOT_COMPLETED` 通知均会发出告警，并跳过自动抓取固定分区以避免误存原厂启动链镜像。全量 OTA 随即就绪；增量 OTA 按手头备份二选一：
 
 - 路径 A（保留纯净原厂镜像，立即可用增量 OTA）：
 
   ```sh
   /data/adb/modules/pabl_ota_bridge/bin/pabld init-baseline \
     --stock-abl /data/local/tmp/stock_abl_b.img \
-    --stock-xbl /data/local/tmp/stock_xbl_b.img \
     --stock-boot /data/local/tmp/stock_boot_b.img
   ```
+
+  如已手动将 `xbl` 加入 `pinned_partitions`，同步追加 `--stock-xbl /data/local/tmp/stock_xbl_b.img`。
 
 - 路径 B（未留存当前版本原厂备份）：切勿将已替换的现役分区导入 `stock/`（内置脏基线拦截会主动拒绝；原生支持 NO_AVB 的原厂镜像才可附加 `--stock-is-native-noavb`）。直接执行一次全量 OTA 即可自动归档纯净原厂基线并切换为无损 `LOSSLESS_V2` 容器。
 

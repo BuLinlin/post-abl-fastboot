@@ -719,7 +719,7 @@ with tempfile.TemporaryDirectory() as td:
                        capture_output=True, text=True, check=True)
     d = json.loads(r.stdout)
     assert d["config_exists"] is False
-    assert d["pinned_partitions"] == ["abl", "xbl"], d
+    assert d["pinned_partitions"] == ["abl"], d
     assert d["ksud_restore_init_boot"] is True, d
     assert d["ksud_patch_ota"] is True, d
     assert d["ksud_kmi"] == "auto", d

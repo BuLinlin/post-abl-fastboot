@@ -112,7 +112,7 @@ window.PablI18n.register("zh-CN", {
   "sec4.title": "4. OTA 与 Root / Recovery 设置",
   "sec4.pinTitle": "OTA 后保留的分区：",
   "sec4.pinCustomLabel": "其他自定义分区（逗号分隔，如 vendor_boot,dtbo）：",
-  "sec4.pinHint": "默认：abl、xbl。勾选的分区会在系统更新后自动保留当前版本，并在更新校验时自动提供原厂备份。",
+  "sec4.pinHint": "默认：abl。勾选的分区会在系统更新后自动保留当前版本，并在更新校验时自动提供原厂备份。",
   "sec4.presetDetected": "（设备支持）",
   "sec4.presetMissing": "（设备不支持）",
   "sec4.colPart": "分区",

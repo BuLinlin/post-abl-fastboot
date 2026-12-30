@@ -112,7 +112,7 @@ window.PablI18n.register("en", {
   "sec4.title": "4. OTA & Root / Recovery Settings",
   "sec4.pinTitle": "Partitions to Keep After OTA:",
   "sec4.pinCustomLabel": "Custom partitions (comma-separated, e.g. vendor_boot,dtbo):",
-  "sec4.pinHint": "Default: abl, xbl. Selected partitions are kept after system updates while clean stock copies are provided during OTA verification.",
+  "sec4.pinHint": "Default: abl. Selected partitions are kept after system updates while clean stock copies are provided during OTA verification.",
   "sec4.presetDetected": "(available)",
   "sec4.presetMissing": "(not on this device)",
   "sec4.colPart": "Partition",

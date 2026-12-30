@@ -2738,7 +2738,7 @@ int pabld_handle_migrate(int target_slot, char *err, size_t err_sz)
         close(pfd);
     }
 
-    /* 3. Archive pure stock target pinned partitions (abl, xbl) before overwriting.
+    /* 3. Archive pure stock target pinned partitions (default: abl) before overwriting.
      * Note: renamed NO_AVB partitions (xbmeta_a / qvmfw_a / qvmfw_b) are mapped
      * directly in update_engine's private by-name namespace, so no raw LUN4 LBA
      * writeback is needed here. */
@@ -2801,7 +2801,7 @@ int pabld_handle_migrate(int target_slot, char *err, size_t err_sz)
                       tgt_boot_name, hex);
     }
 
-    /* 6. Backfill pinned NO_AVB abl & xbl into target slot */
+    /* 6. Backfill pinned partitions (default: abl) into target slot */
     for (size_t i = 0; i < cfg->pinned_count; i++) {
         if (pabld_write_file_to_block_verified(pinned_paths[i], target_devs[i],
                                                pinned_shas[i], err, err_sz) != 0) {
