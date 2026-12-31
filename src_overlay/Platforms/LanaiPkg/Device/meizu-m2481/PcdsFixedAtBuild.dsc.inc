@@ -19,6 +19,9 @@
   gAndromedaPkgTokenSpaceGuid.PcdABLProduct|"meizu21Pro"
   gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard|TRUE
 
+  # DIAG: show early PrePi/DXE serial log + cyan bar on framebuffer (diagnostic build)
+  gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
+
   # Top safe-area inset for centered punch-hole camera cutout (1368x3192)
   gQcomTokenSpaceGuid.PcdPablTopSafeAreaPx|120
 
