@@ -1,0 +1,240 @@
+{
+  "soc": "sm8650",
+  "silicon": "Sm8650",
+  "device": "meizu-m2481",
+  "product_tag": "M2481",
+  "aliases": [
+    "meizu21Pro",
+    "M2481",
+    "MEIZU 21 Pro",
+    "m2481"
+  ],
+  "package": "LanaiPkg",
+  "platform_build_script": "Platforms/LanaiPkg/PlatformBuildNoSb.py",
+  "fd_filename": "SM8650_EFI.fd",
+  "silicon_seed_from": "git_checkout",
+  "extra_submodules": [],
+  "bootshim": {
+    "mode": "default",
+    "uefi_base": "0xFF300000",
+    "uefi_size": "0x00400000",
+    "custom_src": null
+  },
+  "bootimg": {
+    "header_version": 4,
+    "pagesize": 4096,
+    "os_version": "13.0.0",
+    "os_patch_level": "2023-04-01",
+    "payload_mode": "postbuild_bootpayload",
+    "append_dtb": null,
+    "output_image_name": "uefi_m2481_nosb_v4.img",
+    "intermediate_fd_name": "SM8650_EFI_M2481_NOSB.fd",
+    "intermediate_dtb": {
+      "src": "Platforms/LanaiPkg/Device/meizu-m2481/DeviceTreeBlob/Android/android-m2481.dtb",
+      "dst": "m2481_sm8650.dtb"
+    }
+  },
+  "oem_profile": {
+    "library": "null",
+    "has_oemowninfo": false,
+    "has_rpmb_region": false,
+    "has_boardid_dxe": false,
+    "has_bl_unlock_sn": false,
+    "wifi_only_no_imei": false,
+    "has_xiaomi_miproduct_noavb_patch": false,
+    "supports_no_avb": true,
+    "fastboot_hotkey": "vol_down",
+    "boot_hw_wdog_guard": true
+  },
+  "firmware_extract": {
+    "baseline_version": "ColorOS17_Port_v1.38",
+    "uefi_elf_sha256": "7e73dcb680e23ff5c1599b8b9f22614b60e2712537c68bb9618ae4c10ae692f8",
+    "vendor_boot_sha256": "8a79246015f4a26306419469429c1e6bdd4b7ae459fe69b4107957d67476895a",
+    "android_dtb_model": "Qualcomm Technologies, Inc. Pineapple SoC",
+    "android_dtb_sha256": "92b2b22cb0c27f7234a7699cde9db396ea093466fb467cb488163964c2a61580",
+    "expected_raw_files_count": 53,
+    "dxe_guids": {
+      "QcomPkg/Drivers/Smp2pDxe/Smp2pDxe.inf": "23f4e10e-3050-4073-b94c-b80d7ebc959e",
+      "QcomPkg/Drivers/RscDxe/RscDxe.inf": "ea888df7-d431-44af-844c-7b29390f2758",
+      "QcomPkg/Drivers/TzDxe/ScmDxeCompat.inf": "4b4973ee-401b-4f36-a6a9-533dfccdfc33",
+      "QcomPkg/Drivers/TzDxe/TzDxeLA.inf": "cf6dfc66-14ab-4e13-84db-9c02912d1404",
+      "QcomPkg/Drivers/ShmBridgeDxe/ShmBridgeDxeLA.inf": "41ebb6a6-2c19-4c02-841d-848ce004a282",
+      "QcomPkg/Drivers/QcomChargerDxe/QcomChargerDxeLA.inf": "4bce7f36-428e-4393-99e3-7e0844404dba",
+      "QcomPkg/Drivers/VerifiedBootDxe/VerifiedBootDxe.inf": "fd975fb5-92c3-40b3-b05c-9c434326ab64",
+      "QcomPkg/Drivers/FvUtilsDxe/FvUtilsDxe.inf": "16ae0290-fd71-4e89-8fe1-39a838cb538d"
+    },
+    "patched_dxe_sha256": {
+      "UFSDxe": "2f1a4a351140841abe7aaeb3099a8313e7b305b5726707d2b298bfb5c172fe6c",
+      "UsbConfigDxe": "1aa4bbadf7b145704ea03fc092862effa0b698329e66137b162bb3a6cf545265",
+      "ClockDxe": "812fb365420a30480f8cc9a7ccecd4744dd997164524ce90becd41309360ef9f",
+      "PmicDxe": "49a7f5cd282ea6a00246a49787cac92e5f374a5524fc059cb614deac0c95d2a0",
+      "QcomChargerDxe": "de0a05da1f1a4ff1ea8429d0fb141f69760b6f4c791ce5ef1e581eba3b3b4b4b",
+      "QcomWDogDxe": "aa18ed823df8182e64df774f6aac88862616bcd7e43107affaba7610ca6cdb65",
+      "SPMIDxe": "aad73cee3f6d50733180cdd2b2ace6fac6a8492b803c05dbb39157a3f7afd081"
+    }
+  },
+  "verify": {
+    "expected_resolution": [
+      1368,
+      3192
+    ],
+    "smbios_tokens": [
+      "Meizu",
+      "M2481",
+      "MEIZU 21 Pro",
+      "m2481"
+    ],
+    "abl_product": "meizu21Pro",
+    "banner_model": "MEIZU 21 Pro",
+    "local_extracted_dir": null,
+    "omitted_dxe_guids": [
+      "7942a7eb-b7d5-4e2e-b908-831e4de55b58",
+      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311"
+    ],
+    "required_dxe_guids": {},
+    "required_raw_files": [
+      "Panel_meizu_amoled_m2481_boe_dsc_cmd.xml"
+    ],
+    "apriori_order": [],
+    "dxe_binary_patches": {
+      "UFSDxe": [
+        [
+          "0xA750",
+          "210080d218060094"
+        ],
+        [
+          "0x11360",
+          "e00313aa2100805286fcff9702000014"
+        ],
+        [
+          "0x19638",
+          "00008052c0035fd6"
+        ]
+      ],
+      "UsbConfigDxe": [
+        [
+          "0x41E8",
+          "96000014"
+        ],
+        [
+          "0x561C",
+          "0d000014"
+        ]
+      ],
+      "ClockDxe": [
+        [
+          "0xA6F4",
+          "000080d2c0035fd6"
+        ]
+      ],
+      "PmicDxe": [
+        [
+          "0x111A0",
+          "00008052c0035fd6"
+        ],
+        [
+          "0x1A3F4",
+          "00008052c0035fd6"
+        ]
+      ],
+      "QcomChargerDxe": [
+        [
+          "0xC864",
+          "086a9852080000b9e0031faac0035fd6"
+        ],
+        [
+          "0xCD34",
+          "e0031faa"
+        ],
+        [
+          "0xCD3C",
+          "22038052"
+        ]
+      ],
+      "QcomWDogDxe": [
+        [
+          "0x22A4",
+          "00008052c0035fd6"
+        ]
+      ],
+      "SPMIDxe": [
+        [
+          "0x154C",
+          "00008052c0035fd6"
+        ],
+        [
+          "0x2E58",
+          "00008052c0035fd6"
+        ]
+      ]
+    },
+    "memory_map_checks": [
+      {
+        "name": "UEFI FD",
+        "addr": "0xFF300000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "FD Reserved I",
+        "addr": "0xA7000000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "DXE Heap",
+        "addr": "0xB8000000",
+        "length": "0x1BA00000"
+      },
+      {
+        "name": "Kernel Log",
+        "addr": "0xF9000000",
+        "length": "0x00200000"
+      },
+      {
+        "name": "Display Reserved",
+        "addr": "0xE3940000",
+        "length": "0x02B00000"
+      },
+      {
+        "name": "FV Region",
+        "addr": "0xA7AD9000",
+        "length": "0x00400000"
+      },
+      {
+        "name": "UEFI RESV",
+        "addr": "0xA7ED9000",
+        "length": "0x00127000"
+      },
+      {
+        "name": "Mz Version",
+        "addr": "0xD4E00000",
+        "length": "0x00001000"
+      },
+      {
+        "name": "Mz Ramoops",
+        "addr": "0xD4F00000",
+        "length": "0x00200000"
+      },
+      {
+        "name": "TZApps Reserved",
+        "addr": "0xD8800000",
+        "length": "0x08A00000"
+      },
+      {
+        "name": "DXE Heap1",
+        "addr": "0xE6440000",
+        "length": "0x0CDC0000"
+      }
+    ],
+    "sec_finder_token": "PakalaSecFinder",
+    "dload_cookie_addr": "0x01FD9000",
+    "check_bds_linuxloader_only": true,
+    "check_sec_finder_unit": false,
+    "check_gpt4_templates": false,
+    "top_safe_area_px": 120
+  },
+  "release": {
+    "include_gpt_tool": false,
+    "generate_update_json": true
+  },
+  "_comment": "Meizu 21 Pro (M2481) ColorOS17 Port v1.38 PABL-FB adaptation"
+}

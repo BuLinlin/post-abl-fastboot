@@ -1,0 +1,237 @@
+name: Build Meizu 21 Pro (m2481) PABL-FB
+
+on:
+  workflow_dispatch:
+    inputs:
+      clean_caches:
+        description: "Ignore cached mu_aloha_platforms / CLO ABL repositories"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-meizu-m2481-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  WORK_DIR: /home/runner/edkii_tb522_work
+  MU_ALOHA_COMMIT: 14ef986c8dd29dd82ef3067a1ebaa9cdd02450c1
+  CLO_ABL_TAG: KERNEL.PLATFORM.4.0.r1-15000-kernel.0
+  CLO_ABL_COMMIT: c63d5920b04d93c182adeb764d8befa796406ae6
+  NUGET_VERSION: "8.0.1"
+  NUGET_SHA256: 9d5477e6945035f9200391f20e42446590f8eab173a0fef5dd34c00e6f2e67b7
+  CLANG_BIN: /usr/lib/llvm-14/bin/
+  CLANGPDB_BIN: /usr/lib/llvm-14/bin/
+  DEVICE_SPEC: sm8650/meizu-m2481
+  SEED_TAG: seeds-v1
+  SEED_ASSET: sm8650-meizu-m2481.tar.xz
+  SEED_SHA256: c6e20ae352884384bd16ece539ef0f0ec9fdfcf8c4438a9971673275726d1fc8
+
+jobs:
+  build:
+    name: Build & Verify sm8650/meizu-m2481
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      PYTHONNOUSERSITE: "1"
+
+    steps:
+      - name: Free disk space on runner
+        run: |
+          df -h
+          sudo rm -rf \
+            /usr/local/lib/android \
+            /usr/share/dotnet \
+            /opt/ghc \
+            /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install LLVM-14 and EDK2 build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang-14 \
+            lld-14 \
+            llvm-14 \
+            gcc-aarch64-linux-gnu \
+            binutils-aarch64-linux-gnu \
+            libc6-dev-arm64-cross \
+            linux-libc-dev-arm64-cross \
+            mono-devel \
+            ca-certificates-mono \
+            build-essential \
+            uuid-dev \
+            nasm \
+            acpica-tools \
+            rsync \
+            curl \
+            git \
+            xz-utils \
+            ca-certificates \
+            fonts-dejavu-core \
+            fonts-droid-fallback \
+            libfreetype6
+          /usr/lib/llvm-14/bin/clang --version | grep -q "14\."
+          /usr/lib/llvm-14/bin/lld-link --version
+          /usr/lib/llvm-14/bin/llvm-objcopy --version
+          aarch64-linux-gnu-gcc --version | head -n 1
+          test -f /usr/aarch64-linux-gnu/include/fcntl.h
+          python3.11 --version
+
+      - name: Restore pinned mu_aloha_platforms + key submodules cache
+        id: mu-cache
+        if: ${{ !inputs.clean_caches }}
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.WORK_DIR }}/mu_aloha_platforms
+          key: mu-aloha-submods-${{ env.MU_ALOHA_COMMIT }}-${{ hashFiles('scripts/init_mu_submodules.sh') }}
+
+      - name: Cache CLO ABL EDK2 baseline
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.WORK_DIR }}/clo_abl_edk2
+          key: clo-abl-${{ env.CLO_ABL_TAG }}-${{ env.CLO_ABL_COMMIT }}
+
+      - name: Cache NuGet binary and packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.WORK_DIR }}/bin
+            ${{ env.WORK_DIR }}/.nuget/packages
+          key: nuget-${{ env.NUGET_VERSION }}-${{ env.NUGET_SHA256 }}-${{ env.MU_ALOHA_COMMIT }}
+
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-ubuntu2404-py311-${{ hashFiles('scripts/requirements.lock.txt') }}
+
+      - name: Setup pinned upstream repositories and Python venv
+        run: bash scripts/setup_wsl_env.sh
+
+      - name: Save pristine mu_aloha_platforms cache
+        if: ${{ !inputs.clean_caches && steps.mu-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.WORK_DIR }}/mu_aloha_platforms
+          key: mu-aloha-submods-${{ env.MU_ALOHA_COMMIT }}-${{ hashFiles('scripts/init_mu_submodules.sh') }}
+
+      - name: Download & decrypt Meizu firmware seed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SEED_PASSPHRASE: ${{ secrets.FW_SEED_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          mkdir -p seed
+          gh release download "${SEED_TAG}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pattern "${SEED_ASSET}.enc" \
+            --dir seed
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 \
+            -pass env:SEED_PASSPHRASE \
+            -in "seed/${SEED_ASSET}.enc" \
+            -out "seed/${SEED_ASSET}"
+          rm -f "seed/${SEED_ASSET}.enc"
+          echo "${SEED_SHA256}  seed/${SEED_ASSET}" | sha256sum -c -
+          ls -l seed/
+
+      - name: Extract & strictly patch stock DXE middleware (${{ env.DEVICE_SPEC }})
+        run: |
+          set -euo pipefail
+          "${WORK_DIR}/venv/bin/python3" scripts/extract_dxe.py \
+            --device "${DEVICE_SPEC}" \
+            --firmware "seed/${SEED_ASSET}"
+          find "extracted/sm8650/meizu-m2481" -maxdepth 2 -type d | sort
+
+      - name: Merge SM8650 LanaiPkg + Silicon into mu_aloha_platforms workspace
+        run: |
+          set -euo pipefail
+          MU_DIR="${WORK_DIR}/mu_aloha_platforms"
+          mkdir -p "${MU_DIR}/Platforms/LanaiPkg" "${MU_DIR}/Silicon/QC/Sm8650"
+          rsync -a src_overlay/Platforms/LanaiPkg/ "${MU_DIR}/Platforms/LanaiPkg/"
+          rsync -a src_overlay/Silicon/QC/Sm8650/ "${MU_DIR}/Silicon/QC/Sm8650/"
+          cd "${MU_DIR}"
+          git add -A Platforms/LanaiPkg Silicon/QC/Sm8650
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions" -c user.email="actions@github.invalid" \
+              commit -q -m "sm8650: add LanaiPkg + Sm8650 platform support for meizu-m2481"
+          fi
+          NEW_MU_COMMIT="$(git rev-parse HEAD)"
+          echo "MU_ALOHA_COMMIT=${NEW_MU_COMMIT}" >> "${GITHUB_ENV}"
+          echo "Pinned workspace mu_aloha_platforms commit: ${NEW_MU_COMMIT}"
+
+      - name: Clean build image (${{ env.DEVICE_SPEC }})
+        env:
+          CLEAN_BUILD: "1"
+          GENERATE_UPDATE_JSON: "0"
+          EXPORT_PATCH: "0"
+          ALLOW_SHALLOW_VERSION: "1"
+        run: |
+          set -o pipefail
+          if ! bash scripts/build.sh --target "${DEVICE_SPEC}" --clean; then
+            echo "===== BUILD FAILED: log tail ====="
+            for f in $(ls -t output/logs/*/*.log 2>/dev/null | head -n 2); do
+              echo "--- ${f} ---"
+              tail -n 120 "${f}"
+            done
+            exit 1
+          fi
+
+      - name: Verify rebuilt image (${{ env.DEVICE_SPEC }})
+        run: |
+          set -euo pipefail
+          "${WORK_DIR}/venv/bin/python3" scripts/verify_rebuilt_images.py --device-spec "${DEVICE_SPEC}"
+
+      - name: Package release artifacts and compute SHA-256 checksums
+        run: |
+          set -euo pipefail
+          LLVM_VER="$(/usr/lib/llvm-14/bin/clang --version | head -n 1)"
+          GCC_VER="$(aarch64-linux-gnu-gcc --version | head -n 1)"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          BUILD_DATE="$(date -u +%Y%m%d)"
+          BUILD_TS="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          "${WORK_DIR}/venv/bin/python3" scripts/package_release.py \
+            --device-spec "${DEVICE_SPEC}" \
+            --variant nosb_debug \
+            --build-date "${BUILD_DATE}" \
+            --llvm-version "${LLVM_VER}" \
+            --gcc-version "${GCC_VER}" \
+            --build-timestamp "${BUILD_TS}" \
+            --short-sha "${SHORT_SHA}" \
+            --meta-out "output/dist/${DEVICE_SPEC}/BUILD_META.env"
+          ls -lh "output/dist/${DEVICE_SPEC}/"
+          cat "output/dist/${DEVICE_SPEC}/SHA256SUMS.txt"
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs-meizu-m2481-${{ github.run_id }}
+          path: output/logs
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload verified build artifacts
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pabl-fb-meizu-m2481-${{ github.sha }}
+          path: |
+            output/dist/${{ env.DEVICE_SPEC }}
+            output/target/product/sm8650/meizu-m2481/nosb_debug/intermediates/verification_report.json
+          retention-days: 30
+          if-no-files-found: error
