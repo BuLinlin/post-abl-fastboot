@@ -17,9 +17,7 @@
   gAndromedaPkgTokenSpaceGuid.PcdSmbiosBoardModel|"m2481"
 
   gAndromedaPkgTokenSpaceGuid.PcdABLProduct|"meizu21Pro"
-  # DIAG: disable PrePi-armed 28s Gunyah hardware watchdog guard to check whether
-  # the boot loop is caused by DXE driver loading exceeding the 28s timeout.
-  gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard|FALSE
+  gAndromedaPkgTokenSpaceGuid.PcdBootHwWdogGuard|TRUE
 
   # DIAG: show early PrePi/DXE serial log + cyan bar on framebuffer (diagnostic build)
   gAndromedaPkgTokenSpaceGuid.PcdPablEarlyVerboseScreenLog|TRUE
