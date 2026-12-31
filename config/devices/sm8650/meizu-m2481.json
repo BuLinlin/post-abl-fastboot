@@ -71,7 +71,8 @@
       "PmicDxe": "49a7f5cd282ea6a00246a49787cac92e5f374a5524fc059cb614deac0c95d2a0",
       "QcomChargerDxe": "de0a05da1f1a4ff1ea8429d0fb141f69760b6f4c791ce5ef1e581eba3b3b4b4b",
       "QcomWDogDxe": "aa18ed823df8182e64df774f6aac88862616bcd7e43107affaba7610ca6cdb65",
-      "SPMIDxe": "aad73cee3f6d50733180cdd2b2ace6fac6a8492b803c05dbb39157a3f7afd081"
+      "SPMIDxe": "aad73cee3f6d50733180cdd2b2ace6fac6a8492b803c05dbb39157a3f7afd081",
+      "NpaDxe": "e6866b3a29afc8940f0c6673e75507cd4e3888034069fe2b10f60a6933e79094"
     }
   },
   "verify": {
@@ -90,8 +91,7 @@
     "local_extracted_dir": null,
     "omitted_dxe_guids": [
       "7942a7eb-b7d5-4e2e-b908-831e4de55b58",
-      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311",
-      "cb29f4d1-7f37-4692-a416-93e82e219711"
+      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311"
     ],
     "required_dxe_guids": {},
     "required_raw_files": [
@@ -99,6 +99,20 @@
     ],
     "apriori_order": [],
     "dxe_binary_patches": {
+      "NpaDxe": [
+        [
+          "0x2308",
+          "1f2003d5"
+        ],
+        [
+          "0x2360",
+          "1f2003d5"
+        ],
+        [
+          "0x23D4",
+          "1f2003d5"
+        ]
+      ],
       "UFSDxe": [
         [
           "0xA750",
