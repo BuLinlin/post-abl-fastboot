@@ -407,7 +407,7 @@ EFI_STATUS HandleUsbEvents (VOID)
  * Set to 0 to disable.
  */
 #ifndef FASTBOOT_USB_FAIL_REBOOT_TICKS
-#define FASTBOOT_USB_FAIL_REBOOT_TICKS 1200
+#define FASTBOOT_USB_FAIL_REBOOT_TICKS 2400
 #endif
 
 /* Initialize and start fastboot */
