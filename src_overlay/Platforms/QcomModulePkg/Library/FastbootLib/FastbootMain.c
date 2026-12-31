@@ -400,6 +400,16 @@ EFI_STATUS HandleUsbEvents (VOID)
   return Status;
 }
 
+/*
+ * Diagnostic safety net (meizu-m2481 bring-up): if the USB device never comes
+ * up after this many 50 ms ticks, request a reset so the bootloader retry
+ * logic can fall back to the other slot instead of parking in the UI forever.
+ * Set to 0 to disable.
+ */
+#ifndef FASTBOOT_USB_FAIL_REBOOT_TICKS
+#define FASTBOOT_USB_FAIL_REBOOT_TICKS 1200
+#endif
+
 /* Initialize and start fastboot */
 EFI_STATUS FastbootInitialize (VOID)
 {
@@ -436,8 +446,20 @@ EFI_STATUS FastbootInitialize (VOID)
         if (!EFI_ERROR (FastbootUsbDeviceStart ())) {
           UsbStarted = TRUE;
           DEBUG ((EFI_D_WARN, "Fastboot USB started on retry!\n"));
+        } else if ((RetryTick % 200) == 0) {
+          DEBUG ((EFI_D_WARN, "Fastboot USB still not started after %u s\n",
+                  (UINT32)(RetryTick / 20)));
         }
       }
+#if FASTBOOT_USB_FAIL_REBOOT_TICKS > 0
+      if (RetryTick >= FASTBOOT_USB_FAIL_REBOOT_TICKS) {
+        DEBUG ((EFI_D_ERROR,
+                "Fastboot USB never started after %u s, resetting for slot fallback\n",
+                (UINT32)(RetryTick / 20)));
+        gRT->ResetSystem (EfiResetCold, EFI_SUCCESS, 0, NULL);
+        gBS->Stall (1000000);
+      }
+#endif
     }
 
     if (!UsbStarted || (FastbootCurrentState () != ExpectDataState)) {
