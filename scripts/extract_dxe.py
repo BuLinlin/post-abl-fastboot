@@ -1357,6 +1357,19 @@ def extract_device_bundle(
             raise BaselineMismatchError(
                 f"FREEFORM RawFile {ui_name!r} ({fguid}) has no RAW section in {uefi_label}"
             )
+        raw_text_overrides = (
+            (cfg.get("firmware_extract") or {}).get("raw_file_text_substitutions") or {}
+        ).get(raw_rel)
+        if raw_text_overrides:
+            raw_txt = raw_b.decode("utf-8", errors="surrogateescape")
+            for old_s, new_s in raw_text_overrides:
+                if old_s not in raw_txt:
+                    raise BaselineMismatchError(
+                        f"RawFile {raw_rel!r} text override pattern not found: {old_s!r} "
+                        f"(requires {baseline_version})"
+                    )
+                raw_txt = raw_txt.replace(old_s, new_s)
+            raw_b = raw_txt.encode("utf-8", errors="surrogateescape")
         _record_write(raw_dir / raw_rel, raw_b)
         extracted_raw_names.add(raw_rel)
 

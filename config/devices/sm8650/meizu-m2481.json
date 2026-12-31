@@ -53,6 +53,11 @@
     "android_dtb_model": "Qualcomm Technologies, Inc. Pineapple SoC",
     "android_dtb_sha256": "92b2b22cb0c27f7234a7699cde9db396ea093466fb467cb488163964c2a61580",
     "expected_raw_files_count": 53,
+    "raw_file_text_substitutions": {
+      "QcomChargerCfg.cfg": [
+        ["EnableChargerWdog = 2", "EnableChargerWdog = 0"]
+      ]
+    },
     "dxe_guids": {
       "QcomPkg/Drivers/Smp2pDxe/Smp2pDxe.inf": "23f4e10e-3050-4073-b94c-b80d7ebc959e",
       "QcomPkg/Drivers/RscDxe/RscDxe.inf": "ea888df7-d431-44af-844c-7b29390f2758",
