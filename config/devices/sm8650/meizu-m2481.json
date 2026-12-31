@@ -90,7 +90,8 @@
     "local_extracted_dir": null,
     "omitted_dxe_guids": [
       "7942a7eb-b7d5-4e2e-b908-831e4de55b58",
-      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311"
+      "3cf7f36e-5a97-496a-bb4b-d4f9937fa311",
+      "cb29f4d1-7f37-4692-a416-93e82e219711"
     ],
     "required_dxe_guids": {},
     "required_raw_files": [
