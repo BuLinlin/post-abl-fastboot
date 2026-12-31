@@ -74,8 +74,7 @@
       "ClockDxe": "812fb365420a30480f8cc9a7ccecd4744dd997164524ce90becd41309360ef9f",
       "PmicDxe": "49a7f5cd282ea6a00246a49787cac92e5f374a5524fc059cb614deac0c95d2a0",
       "QcomChargerDxe": "de0a05da1f1a4ff1ea8429d0fb141f69760b6f4c791ce5ef1e581eba3b3b4b4b",
-      "QcomWDogDxe": "aa18ed823df8182e64df774f6aac88862616bcd7e43107affaba7610ca6cdb65",
-      "SPMIDxe": "89a143e9f37dbe8faedae0ca581aeea46e40d68083fbd6044074ee5d5f036d91"
+      "QcomWDogDxe": "aa18ed823df8182e64df774f6aac88862616bcd7e43107affaba7610ca6cdb65"
     }
   },
   "verify": {
@@ -159,12 +158,6 @@
       "QcomWDogDxe": [
         [
           "0x22A4",
-          "00008052c0035fd6"
-        ]
-      ],
-      "SPMIDxe": [
-        [
-          "0x2E58",
           "00008052c0035fd6"
         ]
       ]
