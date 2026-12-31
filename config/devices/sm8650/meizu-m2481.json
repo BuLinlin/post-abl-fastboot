@@ -44,7 +44,7 @@
     "has_xiaomi_miproduct_noavb_patch": false,
     "supports_no_avb": true,
     "fastboot_hotkey": "vol_down",
-    "boot_hw_wdog_guard": true
+    "boot_hw_wdog_guard": false
   },
   "firmware_extract": {
     "baseline_version": "ColorOS17_Port_v1.38",
